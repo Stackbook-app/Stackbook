@@ -1,0 +1,184 @@
+NET WORTH & TRADING TRACKER
+A free, private money app for your phone
+=====================================================================
+
+Open this link on your phone:
+https://wesleyplowmanjr-netizen.github.io/networth-tracker/
+
+  - Free. No sign-up, no ads, no tracking.
+  - Private. Your numbers are saved on YOUR phone only. Nobody else,
+    including the person who sent you this, can see them.
+  - Works offline once it's installed, like a normal app.
+
+
+---------------------------------------------------------------------
+1. INSTALL IT (1 minute)
+---------------------------------------------------------------------
+iPhone:
+  1. Open the link above in SAFARI (not Chrome or another browser).
+  2. Tap the Share button (the square with an arrow pointing up).
+  3. Scroll down and tap "Add to Home Screen", then "Add".
+  4. From now on, always open it from the new "Net Worth" icon.
+
+Android:
+  1. Open the link in Chrome.
+  2. Tap the 3-dot menu, then "Install app" or "Add to Home screen".
+
+IMPORTANT (iPhone): the home-screen app keeps its own data, separate
+from Safari. Enter your info in the HOME-SCREEN app, not in a Safari tab.
+
+
+---------------------------------------------------------------------
+2. WHAT'S INSIDE: the 6 buttons along the bottom
+---------------------------------------------------------------------
+NET WORTH
+  Your total net worth at the top, updated instantly as you change any
+  value. It's everything you own minus everything you owe.
+  - Tap any account (Checking, Savings, Brokerage, 401k, IRA, Cars...)
+    to type its current value. The "last updated" date is set for you.
+  - "+ Add account" / "+ Add car" adds lines. "+ Add category" adds
+    a whole new group (Real Estate, HSA, etc.).
+  - Values not updated in 30+ days are highlighted so you know what
+    to refresh. "Mark all updated today" confirms everything at once.
+  - A chart of your net worth over time builds itself as you go.
+
+STRATEGY
+  Your trading rules and notes: risk rules, entries, exits, position
+  sizing, daily routine. It comes with example text. Tap "Edit" on any
+  section to make it your own. It saves as you type.
+  Lines starting with "- [ ]" become tick boxes, which are handy for a daily
+  pre-market checklist. "Reset checkboxes" clears them for the next day.
+
+TRADES
+  A day-trading P&L log. Logging a trade takes about 5 seconds:
+  ticker, Long/Short, Gain/Loss, the dollar amount, then "Add".
+  Shows today, this week, this month and all-time P&L, your win rate,
+  and a chart of daily results. Tap any trade to fix or delete it.
+
+GOALS
+  A simple list. Type a goal and tap +. Tap the circle when you hit it
+  and it moves to "Achieved" with the date. Tap a goal to edit,
+  reorder or delete it.
+
+BILLS
+  Your monthly bills: name, amount, the day it's due, and whether it's
+  on autopay. Tap the circle to tick a bill off as paid. Shows what's
+  paid and what's left this month, and warns you about overdue bills.
+  Everything resets to "unpaid" on the 1st of each month.
+  Autopay bills tick themselves off on their due date.
+
+DEBTS
+  Type a name and balance (e.g. "Visa", 2500) and tap +. That's it.
+  Tap a debt to add its interest rate (APR) and minimum payment.
+  Shows your total debt, monthly minimums and estimated interest.
+  Your debts are automatically subtracted from your net worth.
+
+SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
+  Dark/light mode, backups (see below), an optional PIN lock, and
+  "Share this app with a friend".
+
+
+---------------------------------------------------------------------
+3. NEVER LOSE YOUR INFO: please do this in your first week
+---------------------------------------------------------------------
+Your data lives on your phone. If the phone is lost, broken or
+replaced, or you delete the app icon, that copy is gone. Cloud backup
+fixes that. Set it up once and it runs by itself.
+
+TURN ON AUTOMATIC CLOUD BACKUP (about 3 minutes, one time)
+It saves an encrypted copy to your own free GitHub account. GitHub is
+just storage here: your data is scrambled with a passphrase only you
+know before it leaves your phone, so nobody, not even GitHub, can
+read it. A copy is saved a few seconds after every change, and every
+past version is kept.
+
+  1. Make a free account at github.com (if you don't have one).
+     Stay signed in on your phone's browser.
+  2. In the app: Settings > "Set up automatic cloud backup".
+  3. Tap the "create a token" link. A GitHub page opens with the right
+     box ("gist") already ticked.
+       - Set Expiration to "No expiration".
+       - Scroll down, tap "Generate token", and COPY the code it shows
+         (it starts with ghp_). GitHub only shows it once.
+  4. Back in the app, paste the code into "GitHub token".
+  5. Make up a passphrase (8+ characters) and type it twice.
+     >>> WRITE THE PASSPHRASE DOWN AND KEEP IT SAFE. <<<
+     Without it, the backup can never be opened, not even by you.
+  6. Tap Connect. Settings will now show "Backed up just now".
+
+If backups ever stop working, a red warning appears on the Net Worth
+screen telling you what to fix.
+
+GETTING A NEW PHONE?
+  Install the app (step 1), then Settings > "Set up automatic cloud
+  backup". Use your token (or make a new one) and the SAME passphrase.
+  The app finds your backup and asks to restore it. Done.
+
+MADE A MISTAKE? (deleted something, typed over a number, etc.)
+  Settings > "Restore points". The app automatically saves a copy on
+  your phone every day and before any erase, import or restore. Tap
+  one to go back. Your current data is saved first, so it can be undone.
+  To go further back, Settings > "Restore..." (under Cloud backup)
+  lists every cloud version.
+
+EXTRA SAFETY (optional)
+  Settings > "Export file" saves a backup file you can keep in Files,
+  iCloud Drive or email to yourself. "Import file" loads it back.
+  This is also a way to move your data without GitHub.
+
+
+---------------------------------------------------------------------
+4. THINGS THAT CAN ERASE THE DATA ON YOUR PHONE
+---------------------------------------------------------------------
+With cloud backup on, you can restore after any of these. Without it,
+the data can be gone for good:
+  - Deleting the Net Worth icon from your home screen
+  - Settings app > Safari > "Clear History and Website Data"
+  - Settings > "Erase all data on this device" (inside the app)
+  - "Forgot PIN" on the lock screen (wipes the phone's copy; your cloud
+    backup is NOT touched, so you can reconnect and restore)
+  - Getting a new phone without restoring
+
+
+---------------------------------------------------------------------
+5. PRIVACY: who can see what
+---------------------------------------------------------------------
+  - Your numbers: only you, on your phone.
+  - Your cloud backup: stored scrambled in YOUR OWN GitHub account.
+    Only your passphrase can unlock it.
+  - The person who shared this app with you: sees nothing of yours.
+    Everyone who uses the link has their own separate, private data.
+  - Optional PIN lock (Settings > "Set a PIN"): hides the app behind
+    a 4–6 digit PIN whenever it opens.
+
+
+---------------------------------------------------------------------
+6. QUICK ANSWERS
+---------------------------------------------------------------------
+Does it cost anything or need internet?
+  No and no. It only needs internet the first time you open it, and
+  for cloud backups (which wait and catch up when you're back online).
+
+How do I get updates?
+  Automatic. New versions download in the background and take effect
+  within a launch or two (you may see "App updated - Reload").
+
+I forgot my passphrase.
+  The old cloud backup can't be opened without it, but your phone's
+  data is still fine. In Settings, tap "Turn off on this device", then
+  "Set up automatic cloud backup" again with a NEW passphrase. When it
+  says the passphrase doesn't match, choose "Replace with a new backup
+  from this phone". Write the new passphrase down this time.
+
+I forgot my PIN.
+  Tap "Forgot" on the lock screen. This wipes the phone's copy. Then
+  restore from cloud backup or a backup file.
+
+Can I use it on my iPad or computer too?
+  Yes, open the same link. Each device keeps its own copy. To move data
+  between them, use cloud backup's "Restore..." or Export/Import file.
+  (Devices don't sync live, so pick one main device to update.)
+
+Is this financial advice?
+  No. It's a tracker. The trading rules it starts with are just
+  examples to replace with your own.

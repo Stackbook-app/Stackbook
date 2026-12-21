@@ -3,16 +3,18 @@
 A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules and day-trade P&L.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
+**Live app:** https://wesleyplowmanjr-netizen.github.io/networth-tracker/ · **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
+
 ## Tabs
 
 | Tab | What it does |
 |---|---|
 | **Net Worth** | Big auto-summed total (assets − debts), history chart (1M/3M/1Y/All), allocation bar. Editable cards for Cash (checking, savings ×2), Investments, Retirement and Cars, plus any custom category. Each value shows its "last updated" date, which is set to today automatically when you change the value. Values older than 30 days are highlighted. Includes "Mark all updated today". |
-| **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
-| **Debts** | Add a debt in one line (name + balance). Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
-| **Goals** | A plain list of goals with no dates. Type one and tap +. Tick it off when you achieve it and it moves to *Achieved* with the date. Tap a goal to edit, reorder or delete it. |
 | **Strategy** | Editable sections (risk rules, entries, exits, sizing, daily process…). Simple markdown with **tappable checkboxes** for daily checklists and a "Reset checkboxes" button. Saves as you type. |
 | **Trades** | Log a trade in seconds: ticker, Long/Short, Gain/Loss, amount, optional setup. Today, week, month and all-time totals, win rate, a daily P&L bar chart, and the trade list grouped by day (tap a trade to edit or delete it). |
+| **Goals** | A plain list of goals with no dates. Type one and tap +. Tick it off when you achieve it and it moves to *Achieved* with the date. Tap a goal to edit, reorder or delete it. |
+| **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
+| **Debts** | Add a debt in one line (name + balance). Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
 
 The ⚙︎ menu (top right) has a dark/light theme, cents or whole dollars, **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
 

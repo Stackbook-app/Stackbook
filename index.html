@@ -5,9 +5,10 @@
 ================================================================================
 
   WHAT IT IS
-    A personal app with six tabs: Net Worth, Bills (monthly bills checklist),
-    Debts (each debt as a line, subtracted from net worth), Goals (a simple
-    checklist of goals), Strategy (your trading rules) and Trades (a day-trade P&L log). Everything is stored in this browser's localStorage.
+    A personal app with six tabs: Net Worth, Strategy (your trading rules),
+    Trades (a day-trade P&L log), Goals (a simple checklist of goals),
+    Bills (monthly bills checklist) and Debts (each debt as a line,
+    subtracted from net worth). Everything is stored in this browser's localStorage.
     There is no server, no account and no network call for your data.
 
   FILES
@@ -490,18 +491,6 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>
       <span>Net Worth</span>
     </button>
-    <button class="tab" role="tab" data-action="tab" data-tab="bills">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 14.5l2 2 4-4"/></svg>
-      <span>Bills</span>
-    </button>
-    <button class="tab" role="tab" data-action="tab" data-tab="debts">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
-      <span>Debts</span>
-    </button>
-    <button class="tab" role="tab" data-action="tab" data-tab="goals">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>
-      <span>Goals</span>
-    </button>
     <button class="tab" role="tab" data-action="tab" data-tab="strategy">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M8 7h8M8 11h5"/></svg>
       <span>Strategy</span>
@@ -509,6 +498,18 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
     <button class="tab" role="tab" data-action="tab" data-tab="trades">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v4M7 17v4M17 3v6M17 15v6"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/></svg>
       <span>Trades</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="goals">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>
+      <span>Goals</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="bills">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 14.5l2 2 4-4"/></svg>
+      <span>Bills</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="debts">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+      <span>Debts</span>
     </button>
   </nav>
 </div>
@@ -538,7 +539,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.3.0';
+const APP_VERSION    = '1.3.1';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -547,7 +548,7 @@ const LOCK_AFTER_MS  = 60 * 1000;        // re-lock if the app was in the backgr
 const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
 const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
-const TAB_TITLES = { networth: 'Net Worth', bills: 'Bills', debts: 'Debts', goals: 'Goals', strategy: 'Strategy', trades: 'Day Trades' };
+const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts' };
 
 /* Small inline SVG icon set (stroke = currentColor). */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -2397,7 +2398,16 @@ function openCloudSetup() {
           go.textContent = 'Checking existing backup…';
           let remote;
           try { remote = await decryptBackup(await readGistFile(gistId, null, token), pass); }
-          catch (e2) { if (e2.code === 'bad-pass') return fail('A backup already exists, but this passphrase doesn\'t open it. Enter the passphrase you chose the first time.', passEl); throw e2; }
+          catch (e2) {
+            if (e2.code !== 'bad-pass') throw e2;
+            // Forgotten passphrase: let them start over from this device's data (old versions stay locked)
+            const replace = !isEmptyState() && await choiceBox('A backup already exists, but this passphrase doesn\'t open it. If you\'ve forgotten the old passphrase, you can replace that backup with a new one made from this phone\'s data. The old backup can\'t be opened without its passphrase.', { title: 'Passphrase doesn\'t match', choices: [{ label: 'Replace with a new backup from this phone', value: 'replace' }] });
+            if (replace !== 'replace') return fail('A backup already exists, but this passphrase doesn\'t open it. Enter the passphrase you chose the first time.', passEl);
+            cloud = { token, login: user && user.login, pass, gistId, salt: newSalt(), lastPush: null, lastHash: null, lastError: null, pending: false, hold: false };
+            await cloudPush();
+            closeSheet(); render(); toast('New cloud backup started ✓');
+            return;
+          }
           const when = remote.savedAt ? fmtDateTime(remote.savedAt) : 'earlier';
           const choice = isEmptyState()
             ? await choiceBox(`Found your cloud backup from ${when}. Restore it to this device?`, { title: 'Backup found', choices: [{ label: 'Restore my data', value: 'restore', primary: true }] })
