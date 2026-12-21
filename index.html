@@ -377,6 +377,14 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .steps a, .helptext a { color: var(--accent-text); font-weight: 600; }
 .notice .link-btn { padding: 0 0 0 4px; min-height: 0; font-size: inherit; }
 .notice-bad { border-color: var(--neg); border-style: solid; }
+.md.guide h3 { font-size: 1rem; margin-top: 18px; }
+.md.guide li { margin: 7px 0; }
+.changelog-entry { border-top: 1px solid var(--border); padding: 12px 0 4px; }
+.changelog-head { display: flex; align-items: center; gap: 8px; }
+.changelog-head .muted { margin-left: auto; }
+.changelog-entry ul { margin: 6px 0; padding-left: 20px; color: var(--muted); font-size: .92rem; }
+.changelog-entry li { margin: 4px 0; }
+.tag-new { background: rgba(52,211,153,.15); color: var(--pos); margin-left: 0; }
 
 /* ---------- Goals ---------- */
 .goal-add { display: flex; gap: 8px; margin: 2px 0 10px; }
@@ -552,7 +560,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.8.0';
+const APP_VERSION    = '1.9.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -709,7 +717,7 @@ function defaultState() {
     ],
     strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
     trades: [],
-    ui: { tab: 'networth', chartRange: '3M', hideAmounts: false, tabOrder: [...TAB_ORDER_DEFAULT] },
+    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT] },
   };
 }
 
@@ -815,7 +823,9 @@ function normalizeState(s) {
     ui: {
       tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
       chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
-      hideAmounts: !!s.ui?.hideAmounts,
+      // Eye button: which tabs have amounts hidden ({ networth: true, … }).
+      // v1.4–1.8 stored a single hideAmounts flag for Net Worth; carry it over.
+      hidden: Object.fromEntries(Object.keys(TAB_TITLES).map((k) => [k, !!(s.ui?.hidden?.[k] ?? (k === 'networth' && s.ui?.hideAmounts))]).filter(([, v]) => v)),
       // Any valid tabs in the saved order first, then any missing ones (e.g. tabs added in a later version)
       tabOrder: (() => {
         const saved = Array.isArray(s.ui?.tabOrder) ? s.ui.tabOrder.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
@@ -1002,8 +1012,13 @@ function barsSVG(days) {
    (tappable), > quotes, ---, **bold**, *italic*, `code`, ~~strike~~.
    All text is HTML-escaped first, so user content can never inject markup.
    ========================================================================== */
+/** In privacy mode, mask dollar figures typed into free text. Input must already be HTML-escaped. */
+function maskText(html) {
+  return ui.maskMoney ? html.replace(/[-−+]?\$\s?\d[\d,]*(\.\d+)?\s?[kKmMbB]?\b/g, MASK) : html;
+}
+
 function mdInline(text) {
-  let s = esc(text);
+  let s = maskText(esc(text));
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
@@ -1152,8 +1167,8 @@ function render() {
   const tab = state.ui.tab;
   $('#title').textContent = TAB_TITLES[tab];
   $('#btn-lock').hidden = !state.settings.pinHash;
-  const hide = state.ui.hideAmounts, eyeBtn = $('#btn-hide');
-  eyeBtn.hidden = tab !== 'networth';
+  const hide = !!state.ui.hidden[tab], eyeBtn = $('#btn-hide');
+  eyeBtn.hidden = false;
   eyeBtn.innerHTML = hide ? ICON.eyeOff : ICON.eye;
   eyeBtn.setAttribute('aria-pressed', String(hide));
   eyeBtn.setAttribute('aria-label', hide ? 'Show amounts' : 'Hide amounts');
@@ -1161,16 +1176,17 @@ function render() {
   applyTabOrder();
   $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const view = $('#view');
-  if (tab === 'bills') view.innerHTML = viewBills();
-  else if (tab === 'debts') view.innerHTML = viewDebts();
-  else if (tab === 'goals') view.innerHTML = viewGoals();
-  else if (tab === 'strategy') view.innerHTML = viewStrategy();
-  else if (tab === 'trades') view.innerHTML = viewTrades();
-  else {
-    // Privacy mode: every money() call in the Net Worth view returns "$ ••••••"
-    ui.maskMoney = hide;
-    try { view.innerHTML = viewNetWorth(); } finally { ui.maskMoney = false; }
-  }
+  // Privacy mode (eye button): while this tab renders, every money() call returns
+  // "$ ••••••" and dollar figures typed into notes/goals are masked too (maskText).
+  ui.maskMoney = hide;
+  try {
+    if (tab === 'bills') view.innerHTML = viewBills();
+    else if (tab === 'debts') view.innerHTML = viewDebts();
+    else if (tab === 'goals') view.innerHTML = viewGoals();
+    else if (tab === 'strategy') view.innerHTML = viewStrategy();
+    else if (tab === 'trades') view.innerHTML = viewTrades();
+    else view.innerHTML = viewNetWorth();
+  } finally { ui.maskMoney = false; }
   // Grow strategy textareas to fit their content
   $$('textarea.strat-body', view).forEach(autosize);
 }
@@ -1509,10 +1525,10 @@ function viewDebts() {
   return `
     <section class="card hero">
       <div class="hero-label">Total Debt</div>
-      <div class="hero-total num${T.liabilities ? ' neg' : ''}">${money(T.liabilities ? -T.liabilities : 0)}</div>
+      <div class="hero-total num${T.liabilities && !ui.maskMoney ? ' neg' : ''}">${money(T.liabilities ? -T.liabilities : 0)}</div>
       <div class="hero-change muted">${debts.length ? stats : 'Nothing owed. Nice!'}</div>
       ${avgApr != null ? `<div class="hero-sub"><span>Avg APR <b class="num">${avgApr.toFixed(1)}%</b></span><span>Interest ≈ <b class="num neg">${money(interest, m2)}</b>/mo</span></div>` : ''}
-      <div class="hero-sub"><span>Net worth after debts</span><b class="num${T.net < 0 && !state.ui.hideAmounts ? ' neg' : ''}">${state.ui.hideAmounts ? MASK : money(T.net)}</b></div>
+      <div class="hero-sub"><span>Net worth after debts</span><b class="num${T.net < 0 && !ui.maskMoney && !state.ui.hidden.networth ? ' neg' : ''}">${state.ui.hidden.networth ? MASK : money(T.net)}</b></div>
     </section>
 
     <section class="card cat">
@@ -1646,14 +1662,14 @@ function listHTML(l) {
   const done = l.items.filter((x) => x.done).sort((a, b) => ((b.doneAt || '') < (a.doneAt || '') ? -1 : 1));
   const row = (g, idx) => (reordering
     ? `<li class="reorder-row">
-        <span class="item-main"><span class="goal-text">${esc(g.text)}</span></span>
+        <span class="item-main"><span class="goal-text">${maskText(esc(g.text))}</span></span>
         <button class="icon-btn" data-action="list-item-move" data-list="${l.id}" data-id="${g.id}" data-dir="-1" aria-label="Move up"${idx === 0 ? ' disabled' : ''}>${ICON.up}</button>
         <button class="icon-btn" data-action="list-item-move" data-list="${l.id}" data-id="${g.id}" data-dir="1" aria-label="Move down"${idx === active.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
       </li>`
     : `<li class="bill${g.done ? ' is-paid' : ''}">
         <button class="paid-btn" data-action="list-item-toggle" data-list="${l.id}" data-id="${g.id}" aria-pressed="${g.done}" aria-label="${g.done ? 'Mark not done' : 'Mark done'}: ${esc(g.text)}"><span class="ring">${g.done ? '✓' : ''}</span></button>
         <button class="bill-main" data-action="edit-list-item" data-list="${l.id}" data-id="${g.id}">
-          <span class="item-main"><span class="goal-text">${esc(g.text)}</span>${g.done && g.doneAt ? `<span class="item-date pos">${goal ? 'Achieved' : 'Done'} ${fmtDate(g.doneAt)}</span>` : ''}</span>
+          <span class="item-main"><span class="goal-text">${maskText(esc(g.text))}</span>${g.done && g.doneAt ? `<span class="item-date pos">${goal ? 'Achieved' : 'Done'} ${fmtDate(g.doneAt)}</span>` : ''}</span>
           <span class="chev" aria-hidden="true">›</span>
         </button>
       </li>`);
@@ -2172,6 +2188,9 @@ function openSettings() {
   openSheet({
     title: 'Settings',
     body: `
+      <div class="section-title">Help</div>
+      <button type="button" class="btn btn-block" id="s-help">📖 How to use this app</button>
+
       <div class="section-title">Appearance</div>
       <div class="setting-row"><span>Theme</span>${segHTML('theme', [['dark', 'Dark'], ['light', 'Light']], st.theme)}</div>
       <div class="setting-row"><span>Net-worth numbers</span>${segHTML('money', [['cents', '$1,234.56'], ['whole', '$1,235']], st.wholeDollars ? 'whole' : 'cents')}</div>
@@ -2207,7 +2226,8 @@ function openSettings() {
 
       <div class="section-title">Share</div>
       <button type="button" class="btn btn-block" id="s-share">Share this app with a friend</button>
-      <p class="helptext">Sends the link only. Your data never leaves your phone. Your friend's copy starts empty and keeps its own data on their phone.</p>
+      <button type="button" class="btn btn-block" id="s-share-guide" style="margin-top:8px">📖 How to share &amp; keep data safe</button>
+      <p class="helptext">Sharing sends the link only. Your data never leaves your phone. Your friend's copy starts empty and keeps its own data on their phone.</p>
 
       <div class="section-title">Privacy lock</div>
       ${st.pinHash
@@ -2217,6 +2237,9 @@ function openSettings() {
 
       <div class="section-title">Danger zone</div>
       <button type="button" class="btn btn-block btn-danger" id="s-erase">Erase all data on this device</button>
+
+      <div class="section-title">About</div>
+      <button type="button" class="btn btn-block" id="s-changelog">What's new (changelog)</button>
 
       <p class="helptext" style="margin-top:22px;text-align:center">
         v${APP_VERSION} · ${(bytes / 1024).toFixed(1)} KB stored · ${plural(state.trades.length, 'trade')}<br>
@@ -2247,6 +2270,9 @@ function openSettings() {
       $('#s-tabs', sheet).addEventListener('click', openTabOrderSheet);
       $('#s-snaps', sheet).addEventListener('click', openRestorePoints);
       $('#s-share', sheet).addEventListener('click', shareApp);
+      $('#s-help', sheet).addEventListener('click', () => openGuide('help'));
+      $('#s-share-guide', sheet).addEventListener('click', () => openGuide('share'));
+      $('#s-changelog', sheet).addEventListener('click', openChangelog);
       if (cloud) {
         $('#s-push', sheet).addEventListener('click', async (e) => {
           const b = e.currentTarget; b.disabled = true;
@@ -2724,6 +2750,128 @@ async function shareApp() {
 }
 
 /* =============================================================================
+   10d. IN-APP GUIDES & CHANGELOG (Settings → Help / Share / About)
+   Written in the same small markdown the Strategy tab uses. Keep these in step
+   with the app when features change, and add a CHANGELOG entry for each release.
+   ========================================================================== */
+const appLink = () => (location.protocol === 'file:' ? '(your hosted app link)' : location.href.split('#')[0].split('?')[0]);
+
+const GUIDE_HELP = () => `# What this app does
+A private tracker for your money and your trading, in one place. It's free, works offline, and **your data stays on this device**. Nobody else can see it.
+
+# The tabs
+- **Net Worth:** your total, everything you own minus everything you owe (from Debts). Tap any line to update its value; the date updates itself. **+ Add account** adds a line, **Reorder** moves lines, and the **⋯** menu renames, moves or deletes a section. **+ Add category** makes a new section. The chart builds itself, one point for each day you change something.
+- **Strategy:** your trading playbook. Tap **Edit**, type, and it saves as you go. Lines starting with \`- [ ]\` become tick boxes; **Reset checkboxes** clears them for the next day.
+- **Trades:** log a day trade in seconds: ticker, Long/Short, Gain/Loss, amount, **Add**. See today, this week, this month and all-time P&L, plus your win rate. Tap a trade to edit or delete it.
+- **Goals:** checklists, **Goals** and **To do** (add more with **+ Add list**). Tick an item off and it moves to Achieved/Done with the date. **Reorder** moves items; the **⋯** menu moves, renames or clears a list.
+- **Bills:** monthly bills with due day and autopay. Tap the circle when paid; everything resets on the 1st. Autopay bills tick themselves off on the due date.
+- **Debts:** one line per debt, name and balance, then **+**. Tap a debt to add its APR and minimum payment. **Reorder** arranges them. Debts are subtracted from your net worth automatically.
+
+# Handy buttons
+- **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting.
+- **Settings → Rearrange tabs:** change the order of the bottom buttons.
+- **Settings → Set a PIN:** asks for a PIN whenever the app opens.
+- **Settings → Net-worth numbers:** show cents or whole dollars.
+
+# Keep your data safe
+Your data lives on this device. Turn on **Automatic cloud backup** (Settings) so a lost or new phone doesn't mean lost data, and use **Restore points** to undo mistakes. For step-by-step setup, see **How to share & keep data safe** in Settings.`;
+
+const GUIDE_SHARE = () => `# 1. Share the app
+Send this link (or tap **Share this app with a friend** in Settings):
+**${appLink()}**
+
+Only the app is shared, **never your data**. Everyone who opens the link gets their own empty copy, and their data stays private on their own phone.
+
+# 2. Install it (1 minute)
+- **iPhone:** open the link in **Safari** → tap **Share** (square with an up arrow) → **Add to Home Screen** → **Add**. Always open it from the new icon.
+- **Android:** open the link in **Chrome** → **⋮** menu → **Install app** (or *Add to Home screen*).
+- On iPhone, the home-screen app keeps its own data, separate from Safari. Enter everything in the **home-screen app**.
+
+# 3. Turn on cloud backup (3 minutes, once)
+Your data lives on your phone. Cloud backup saves an **encrypted** copy to your own free GitHub account after every change, keeps every version, and is the way to get everything back on a new phone.
+1. Make a free account at **github.com** and stay signed in on your phone.
+2. In the app: **Settings → Set up automatic cloud backup**.
+3. Tap **create a token**. On GitHub, set *Expiration* to **No expiration**, tap **Generate token**, and **copy** the code (starts with ghp_).
+4. Paste it in the app and choose a **passphrase**. **Write the passphrase down.** Without it, nobody can open the backup, including you.
+5. Tap **Connect**. Settings now shows *Backed up just now*.
+
+# New or replacement phone
+Install the app, then **Settings → Set up automatic cloud backup** with your token and the **same passphrase**. The app finds your backup and restores it.
+
+# Undo a mistake
+**Settings → Restore points** has a copy from every day and from before any erase, import or restore. Older cloud versions are under **Settings → Restore…**.
+
+# Things that can erase the data on a phone
+- Deleting the app's icon from the home screen
+- Clearing Safari's history and website data
+- **Erase all data** or **Forgot PIN** inside the app
+
+With cloud backup on, you can restore after any of these.
+
+# Extra safety
+**Settings → Export file** saves a backup file to Files, iCloud Drive or email; **Import file** loads it back.`;
+
+/** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
+const CHANGELOG = [
+  ['1.9.0', 'Dec 2026', ['Eye button on every tab: hides dollar amounts on that tab (each tab remembers its own setting)',
+    'Settings → How to use this app, a built-in guide', 'Settings → How to share & keep data safe, a guide you can send to friends', 'This changelog']],
+  ['1.8.0', 'Dec 2026', ['Rearrange the bottom tabs (Settings → Rearrange tabs)']],
+  ['1.7.0', 'Dec 2026', ['Goals tab now has Goals and To do lists, plus any lists you add', 'Finished items collect under Achieved/Done with the date', 'Reorder items in a list; move, rename, clear or delete lists']],
+  ['1.6.0', 'Dec 2026', ['Reorder debts on the Debts tab']],
+  ['1.5.0', 'Dec 2026', ['Reorder the lines inside each Net Worth section']],
+  ['1.4.0', 'Dec 2026', ['Eye button to hide amounts on the Net Worth tab']],
+  ['1.3.1', 'Dec 2026', ['New bottom tab order: Net Worth, Strategy, Trades, Goals, Bills, Debts', 'Forgot your backup passphrase? You can now start a new backup']],
+  ['1.3.0', 'Dec 2026', ['Goals tab']],
+  ['1.2.0', 'Dec 2026', ['Automatic encrypted cloud backup', 'Restore points to undo mistakes', 'Share this app with a friend']],
+  ['1.1.0', 'Dec 2026', ['Bills tab with paid/unpaid tracking each month', 'Debts tab; debts subtract from net worth']],
+  ['1.0.0', 'Dec 2026', ['First release: Net Worth, Strategy and Day Trades, offline app, PIN lock, export/import']],
+];
+
+/** Plain-text version of a guide (for sending in a text message or email). */
+function guidePlainText(md) {
+  return md
+    .replace(/^# (.*)$/gm, (m, h) => `\n${h.toUpperCase()}`)
+    .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/(^|\s)\*([^*]+)\*/g, '$1$2').replace(/`([^`]+)`/g, '$1')
+    .trim();
+}
+
+function openGuide(which) {
+  const isShare = which === 'share';
+  const md = isShare ? GUIDE_SHARE() : GUIDE_HELP();
+  openSheet({
+    title: isShare ? 'How to share & keep data safe' : 'How to use this app',
+    body: `
+      <div class="md guide">${renderMarkdown(md)}</div>
+      ${isShare ? `<div class="sheet-actions"><button type="button" class="btn btn-primary grow" id="g-send">Send these instructions to someone</button></div>
+        <p class="helptext" style="text-align:center">Sends the steps and the link as text, never your data.</p>` : ''}`,
+    onMount(sheet) {
+      const send = $('#g-send', sheet);
+      if (!send) return;
+      send.addEventListener('click', async () => {
+        const text = `Net Worth & Trading Tracker: a free, private money app.\n${guidePlainText(md)}`;
+        try { if (navigator.share) { await navigator.share({ title: 'Net Worth Tracker: how to set it up', text }); return; } }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(text); toast('Instructions copied. Paste them into a message.'); }
+        catch (_) { toast('Could not copy. Select the text above instead.', { duration: 4000 }); }
+      });
+    },
+  });
+}
+
+function openChangelog() {
+  openSheet({
+    title: "What's new",
+    body: `
+      <p class="helptext" style="margin:0 0 6px">You're on version <b>${APP_VERSION}</b>. Updates install by themselves the next time you open the app.</p>
+      ${CHANGELOG.map(([v, when, notes], i) => `
+        <div class="changelog-entry">
+          <div class="changelog-head"><b>v${v}</b>${i === 0 ? ' <span class="tag tag-new">Latest</span>' : ''}<span class="muted small">${esc(when)}</span></div>
+          <ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        </div>`).join('')}`,
+  });
+}
+
+/* =============================================================================
    11. PIN LOCK (privacy screen only, not encryption)
    ========================================================================== */
 const pinHashOf = (pin, salt) => cyrb53(`${salt}:${pin}:${APP_ID}`);
@@ -2838,9 +2986,10 @@ const actions = {
   /* --- net worth --- */
   range(el) { state.ui.chartRange = el.dataset.range; save(); render(); },
   'toggle-hide'() {
-    state.ui.hideAmounts = !state.ui.hideAmounts;
+    const tab = state.ui.tab;
+    if (state.ui.hidden[tab]) delete state.ui.hidden[tab]; else state.ui.hidden[tab] = true;
     save(); render();
-    toast(state.ui.hideAmounts ? 'Amounts hidden. Tap the eye to show them.' : 'Amounts shown');
+    toast(state.ui.hidden[tab] ? `Amounts hidden on ${TAB_TITLES[tab]}. Tap the eye to show them.` : 'Amounts shown');
   },
   'edit-item': (el) => openItemSheet(el.dataset.cat, el.dataset.id),
   'add-item': (el) => openItemSheet(el.dataset.cat, null),

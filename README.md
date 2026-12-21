@@ -9,14 +9,14 @@ It's 100% client-side: no server of its own, no tracking. Data lives on your dev
 
 | Tab | What it does |
 |---|---|
-| **Net Worth** | Big auto-summed total (assets − debts), history chart (1M/3M/1Y/All), allocation bar. Editable cards for Cash (checking, savings ×2), Investments, Retirement and Cars, plus any custom category. Each value shows its "last updated" date, which is set to today automatically when you change the value. Values older than 30 days are highlighted. Includes "Mark all updated today". **Reorder** (bottom of each section) moves items up/down within that section. The **eye button** (top right) hides every amount on this tab as `$ ••••••` until tapped again. |
+| **Net Worth** | Big auto-summed total (assets − debts), history chart (1M/3M/1Y/All), allocation bar. Editable cards for Cash (checking, savings ×2), Investments, Retirement and Cars, plus any custom category. Each value shows its "last updated" date, which is set to today automatically when you change the value. Values older than 30 days are highlighted. Includes "Mark all updated today". **Reorder** (bottom of each section) moves items up/down within that section.  |
 | **Strategy** | Editable sections (risk rules, entries, exits, sizing, daily process…). Simple markdown with **tappable checkboxes** for daily checklists and a "Reset checkboxes" button. Saves as you type. |
 | **Trades** | Log a trade in seconds: ticker, Long/Short, Gain/Loss, amount, optional setup. Today, week, month and all-time totals, win rate, a daily P&L bar chart, and the trade list grouped by day (tap a trade to edit or delete it). |
 | **Goals** | Checklists with no dates: **Goals** and **To do** by default, plus any lists you add. Type and tap + to add; tick an item off and it moves to that list's *Achieved* / *Done* section (collapsible) with the date. **Reorder** moves items within a list; the ⋯ menu renames, moves, clears or deletes a list. |
 | **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
 | **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
 
-The ⚙︎ menu (top right) has a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
+Every tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 
@@ -94,6 +94,8 @@ Bump `VERSION` in `sw.js` (e.g. `v1.3.0` → `v1.4.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
+
+- **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`), bump `APP_VERSION`, and bump `VERSION` in `sw.js`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 
 `index.html` is organized into numbered sections (config, utilities, state and storage, calculations, charts, markdown, UI primitives, views, sheets, settings and backup, PIN lock, event wiring, boot).
 
