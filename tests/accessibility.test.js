@@ -35,8 +35,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.click('.tab[data-tab=goals]'); await p.fill('.list-card .list-add input', 'Hit $100k'); await p.press('.list-card .list-add input', 'Enter');
   await p.click('.list-card .paid-btn');
   await p.click('.tab[data-tab=workout]'); await p.fill('#wk-add [name=name]', 'Squat'); await p.fill('#wk-add [name=sets]', '5'); await p.fill('#wk-add [name=reps]', '5'); await p.fill('#wk-add [name=weight]', '225'); await p.click('#wk-add button[type=submit]');
-  await p.click('.tab[data-tab=calendar]'); await p.click('.cal-head [data-action=cal-add]'); await p.fill('#ev-form [name=title]', 'Dentist'); await p.fill('#ev-form [name=time]', '09:30'); await p.click('#ev-form button[type=submit]');
-  await p.click('.cal-head [data-action=cal-add]'); await p.fill('#ev-form [name=title]', 'Gym'); await p.selectOption('#ev-form [name=repeat]', 'weekly'); await p.click('#ev-form button[type=submit]');
+  await p.click('.tab[data-tab=calendar]'); await p.click('.cal-agenda [data-action=cal-add]'); await p.fill('#ev-form [name=title]', 'Dentist'); await p.fill('#ev-form [name=time]', '09:30'); await p.click('#ev-form button[type=submit]');
+  await p.click('.cal-agenda [data-action=cal-add]'); await p.fill('#ev-form [name=title]', 'Gym'); await p.selectOption('#ev-form [name=repeat]', 'weekly'); await p.click('#ev-form button[type=submit]');
   await p.click('.tab[data-tab=workout]');
   await p.fill('#wk-add [name=name]', 'Run'); await p.click('#wk-add .seg button[data-value=time]'); await p.fill('#wk-add [name=minutes]', '25'); await p.click('#wk-add button[type=submit]');
   await p.keyboard.press('Escape');
@@ -56,7 +56,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     await p.click('[data-action=edit-workout] >> nth=0'); await soft(`${theme} · edit exercise panel`); await p.keyboard.press('Escape');
     await p.click('.tab[data-tab=calendar]');
     for (const v of ['day', 'year', 'month']) { await p.click(`.seg[data-group=calView] button[data-value=${v}]`); await soft(`${theme} · calendar ${v} view`); }
-    await p.click('.cal-head [data-action=cal-add]'); await soft(`${theme} · add event panel`); await p.keyboard.press('Escape');
+    await p.click('.cal-agenda [data-action=cal-add]'); await soft(`${theme} · add event panel`); await p.keyboard.press('Escape');
     await p.click('[data-action=settings]'); await p.click('#s-tabs'); await p.click('#tab-order button[data-show=trades]');
     await soft(`${theme} · rearrange tabs (one switched off)`); await p.click('#tab-order button[data-show=trades]'); await p.keyboard.press('Escape');
     await p.click('.tab[data-tab=networth]');

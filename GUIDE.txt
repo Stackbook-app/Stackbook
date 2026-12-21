@@ -49,18 +49,17 @@ NET WORTH
   - Showing your phone to someone? Tap the EYE icon at the top (see
     "Eye button" below).
 
-STRATEGY
-  Your trading rules and notes: risk rules, entries, exits, position
-  sizing, daily routine. It comes with example text. Tap "Edit" on any
-  section to make it your own. It saves as you type.
-  Lines starting with "- [ ]" become tick boxes, which are handy for a daily
-  pre-market checklist. "Reset checkboxes" clears them for the next day.
-
-TRADES
-  A day-trading P&L log. Logging a trade takes about 5 seconds:
-  ticker, Long/Short, Gain/Loss, the dollar amount, then "Add".
-  Shows today, this week, this month and all-time P&L, your win rate,
-  and a chart of daily results. Tap any trade to fix or delete it.
+CALENDAR
+  Only what's scheduled: your own events and your bills' due dates.
+  - Day, Month or Year view (buttons at the top). Tap a date to see
+    what's on it; the arrows move a day, month or year; "Today"
+    jumps back.
+  - "+ Add event": a title, the date, an optional time, whether it
+    repeats (every week, month or year) and notes. Great for
+    birthdays, renewals, appointments and pay days.
+  - Bills appear every month on their due day, with the amount and
+    whether they're paid. Tap one to open it.
+  - Tap an event to change or delete it.
 
 GOALS
   Two checklists, no dates needed: "Goals" and, below it, "To do".
@@ -104,17 +103,18 @@ WORKOUT
     "Skip day" marks a day you didn't make it to the gym.
   - "Add notes" at the bottom of a day keeps notes for that day.
 
-CALENDAR
-  Only what's scheduled: your own events and your bills' due dates.
-  - Day, Month or Year view (buttons at the top). Tap a date to see
-    what's on it; the arrows move a day, month or year; "Today"
-    jumps back.
-  - "+ Add event": a title, the date, an optional time, whether it
-    repeats (every week, month or year) and notes. Great for
-    birthdays, renewals, appointments and pay days.
-  - Bills appear every month on their due day, with the amount and
-    whether they're paid. Tap one to open it.
-  - Tap an event to change or delete it.
+STRATEGY
+  Your trading rules and notes: risk rules, entries, exits, position
+  sizing, daily routine. It comes with example text. Tap "Edit" on any
+  section to make it your own. It saves as you type.
+  Lines starting with "- [ ]" become tick boxes, which are handy for a daily
+  pre-market checklist. "Reset checkboxes" clears them for the next day.
+
+TRADES
+  A day-trading P&L log. Logging a trade takes about 5 seconds:
+  ticker, Long/Short, Gain/Loss, the dollar amount, then "Add".
+  Shows today, this week, this month and all-time P&L, your win rate,
+  and a chart of daily results. Tap any trade to fix or delete it.
 
 EYE BUTTON: top right of every money tab
   Tap it to hide every dollar amount on that tab as "$ ••••••", even
@@ -129,7 +129,8 @@ SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
   or switch off the ones you don't use; their data is kept),
   backups (see below), "Share this app with a friend", "How to share &
   keep data safe" (these steps, ready to send), an optional PIN lock,
-  and "What's new" (the changelog).
+  "What's new" (the changelog), and "Send a suggestion" (emails your
+  ideas straight to us).
 
 
 ---------------------------------------------------------------------

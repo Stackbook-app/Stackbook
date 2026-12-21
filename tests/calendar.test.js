@@ -26,7 +26,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const dots = (d) => p.$eval(cell(d), (e) => [...e.querySelectorAll('.cal-dots i')].map((i) => i.className).join(','));
   const view = (v) => p.click(`.seg[data-group=calView] button[data-value=${v}]`);
   const addEvent = async ({ title: t, date, time, repeat, notes }) => {
-    await p.click('.cal-head [data-action=cal-add]');
+    await p.click('.cal-agenda [data-action=cal-add]');
     if (t !== undefined) await p.fill('#ev-form [name=title]', t);
     if (date) await p.fill('#ev-form [name=date]', date);
     if (time) await p.fill('#ev-form [name=time]', time);
@@ -51,6 +51,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(await p.$$eval('.cal-grid .cal-cell', (e) => e.length) === 35 && (await p.$eval('.cal-grid .cal-cell', (e) => e.dataset.date)) === '2026-11-30', 'month grid: 5 weeks from Mon Nov 30');
   assert((await agenda()).length === 0 && (await p.textContent('.cal-agenda')).includes('Nothing scheduled'), 'no clutter: value updates, trades and workouts are not on the calendar');
   assert(await p.isHidden('[data-action=cal-today]'), 'no Today button while already on today');
+  assert(!(await p.$('.cal-head [data-action=cal-add]')) && (await p.textContent('.cal-agenda .cal-add-btn')).trim() === 'Add event on Dec 16', 'Month view: Add event sits under the selected day, not at the top');
 
   // ---- bills on their due day (31st → last day of short months), with status
   await p.click(cell('2026-12-10'));
@@ -107,11 +108,13 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert((await title()) === 'December 2026' && (await p.getAttribute(cell('2026-12-16'), 'aria-pressed')) === 'true', 'Today jumps back');
   await p.click(cell('2026-12-18')); await view('day');
   assert((await title()) === 'Friday, Dec 18, 2026' && (await agenda()).length === 2, 'Day view shows the selected day');
+  assert(!(await p.$('.cal-head [data-action=cal-add]')) && (await p.textContent('.cal-agenda .cal-add-btn')).trim() === 'Add event on Dec 18', 'Day view: Add event sits under the day too');
   await p.click('[data-action=cal-nav][data-dir="1"]');
   assert((await title()) === 'Saturday, Dec 19, 2026', 'Day view arrows move a day');
   await p.screenshot({ path: `${OUT}/k2-day.png` });
   await view('year');
   assert((await title()) === '2026' && await p.$$eval('.cal-mini', (e) => e.length) === 12, 'Year view: 12 months');
+  assert(await p.isVisible('.cal-head [data-action=cal-add]'), 'Year view (no day card): Add event stays at the top');
   const dec = await p.$eval('.cal-mini[data-month="2026-12"]', (e) => [e.querySelector('.cal-mini-n').textContent, [...e.querySelectorAll('.cal-mini-grid .has')].map((x) => x.textContent).join()]);
   assert(dec[0] === '7 event days' && dec[1] === '2,9,16,18,23,30,31', 'Year view highlights event days only (not bills): ' + dec.join(' / '));
   assert((await p.textContent('.cal-mini[data-month="2026-10"] .cal-mini-n')) === 'No events', 'months without events say so');
@@ -163,8 +166,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     ui: { calView: 'decade' },
   }));
   assert(n.calendarEvents.length === 2 && n.calendarEvents[0].title === 'Trip' && n.calendarEvents[0].time === '' && n.calendarEvents[0].repeat === 'none' && n.calendarEvents[1].title.length === 80 && n.calendarEvents[1].time === '07:45' && n.ui.calView === 'month', 'bad events cleaned (bad time/repeat reset, long title cut, missing title/date dropped)');
-  const old = await p.evaluate(() => { const o = normalizeState({ ui: { tabOrder: ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout'], tabsOff: ['trades'] } }); return [o.calendarEvents.length, o.ui.tabOrder.join(), o.ui.tabsOff.join()]; });
-  assert(old[0] === 0 && old[1].endsWith('workout,calendar') && old[2] === 'trades', 'older data: no events, Calendar added at the end, switched-off tabs untouched');
+  const old = await p.evaluate(() => { const o = normalizeState({ ui: { tabOrder: ['trades', 'networth', 'strategy', 'goals', 'bills', 'debts', 'workout'], tabsOff: ['trades'] } }); return [o.calendarEvents.length, o.ui.tabOrder.join(), o.ui.tabsOff.join()]; });
+  assert(old[0] === 0 && old[1] === 'trades,networth,strategy,goals,bills,debts,workout,calendar' && old[2] === 'trades', 'older data: no events; a rearranged bar keeps its order with Calendar at the end; switched-off tabs untouched');
   assert(await p.evaluate(() => !isEmptyState({ ...normalizeState({}), calendarEvents: [{ id: 'a' }] })), 'a device with only calendar events is not treated as empty (cloud backup safety)');
 
   // ---- 8 tab labels fit on small and regular phones, also with a wide font (some Android/desktop fonts)
