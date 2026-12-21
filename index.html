@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+  NET WORTH & TRADING TRACKER — a private, offline, single-file PWA
+================================================================================
+
+  WHAT IT IS
+    A personal app with six tabs: Net Worth, Bills (monthly bills checklist),
+    Debts (each debt as a line, subtracted from net worth), Goals (a simple
+    checklist of goals), Strategy (your trading rules) and Trades (a day-trade P&L log). Everything is stored in this browser's localStorage.
+    There is no server, no account and no network call for your data.
+
+  FILES
+    index.html             <- the whole app (HTML + CSS + JS, no dependencies)
+    manifest.webmanifest   <- lets phones install it as an app
+    sw.js                  <- service worker that caches the app for offline use
+    icons/                 <- home-screen icons
+
+  1) OPEN IT
+     - Quickest: double-click index.html. Everything works, but offline caching
+       and "install" need the files served over http(s) (see 3 below).
+     - Locally with a server:  cd into this folder and run
+         python3 -m http.server 8080      then open http://localhost:8080
+
+  2) ADD TO IPHONE HOME SCREEN
+     a. Host the folder (step 3), then open the URL in Safari on the iPhone.
+     b. Tap the Share button (square with an up arrow) -> "Add to Home Screen" -> Add.
+     c. Launch it from the icon. It runs full-screen and works with no signal.
+     NOTE: On iOS the home-screen app has its OWN storage, separate from
+     Safari's. Enter your data in the installed app, or move it across with
+     Settings -> Export / Import.
+
+  3) HOST IT FREE
+     GitHub Pages:
+       1. Create a new GitHub repo (it can be private on paid plans; public is fine,
+          because the repo holds only the app, never your data).
+       2. Upload index.html, manifest.webmanifest, sw.js and the icons/ folder.
+       3. Repo Settings -> Pages -> Source: "Deploy from a branch" -> main / root -> Save.
+       4. After about a minute it's live at https://<you>.github.io/<repo>/
+     Cloudflare Pages:
+       1. dash.cloudflare.com -> Workers & Pages -> Create -> Pages ->
+          "Upload assets" (drag this folder) or connect the GitHub repo.
+       2. No build command and no output directory needed. You get https://<name>.pages.dev
+     Netlify Drop (app.netlify.com/drop) also works: drag the folder in.
+
+  4) KEEPING YOUR DATA SAFE LONG-TERM (Settings, top right)
+     - Cloud backup (recommended): encrypted automatic backup to a private Gist in
+       your own free GitHub account. Every version is kept, and you can restore on a new phone.
+     - Restore points: an automatic copy on the device every day and before any
+       import, erase or restore. Use these to undo mistakes.
+     - Export file / Import file: a readable JSON copy for Files, iCloud or email.
+     Deleting the home-screen app or clearing Safari website data deletes the
+     data on the phone. With cloud backup on, you can restore it afterwards.
+
+  SHARING WITH A FRIEND: Settings -> "Share this app" sends the link only.
+     Each person's data stays on their own phone; each sets up their own backup.
+
+  5) UPDATING THE APP AFTER EDITS
+     Bump VERSION in sw.js whenever you deploy changes. Installed copies pick up
+     the new version on the next launch after it's downloaded.
+
+  FOR DEVELOPERS: the code below is organized in numbered sections:
+     1 Config · 2 Utilities · 3 State & storage · 4 Calculations · 5 Charts
+     6 Markdown · 7 UI primitives (sheet / dialog / toast) · 8 Views
+     9 Sheets (edit forms) · 10 Settings / backup (10b restore points, 10c encrypted cloud backup) · 11 PIN lock
+     12 Event wiring · 13 Boot
+   To add a feature, add a view or sheet function and register its buttons in
+   the `actions` map (section 12). Every data change goes through commit() or save().
+================================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e13">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Net Worth">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<title>Net Worth</title>
+
+<style>
+/* =============================================================================
+   THEME TOKENS: change colors here. Dark is the default; light overrides it.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #0a0e13;
+  --bar: rgba(10, 14, 19, .82);
+  --surface: #121820;
+  --surface-2: #1a222c;
+  --border: #232d3a;
+  --text: #e9eef4;
+  --muted: #8a96a6;
+  --faint: #566272;
+  --accent: #3b82f6;
+  --accent-text: #7fb0ff;
+  --pos: #34d399;
+  --neg: #f87171;
+  --warn: #fbbf24;
+  --radius: 16px;
+  --shadow: 0 10px 40px rgba(0,0,0,.45);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f4f7;
+  --bar: rgba(242, 244, 247, .85);
+  --surface: #ffffff;
+  --surface-2: #f3f5f8;
+  --border: #e2e6ec;
+  --text: #0f1720;
+  --muted: #5b6675;
+  --faint: #a0a9b5;
+  --accent: #2563eb;
+  --accent-text: #2563eb;
+  --pos: #059669;
+  --neg: #dc2626;
+  --warn: #b45309;
+  --shadow: 0 10px 40px rgba(15,23,32,.18);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  min-height: 100vh; min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+body.sheet-open { overflow: hidden; }
+body.is-locked #app { visibility: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+
+/* ---------- App chrome: top bar + bottom tab bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 6px) 12px 6px 18px;
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+}
+.topbar h1 { margin: 0; font-size: 1.6rem; font-weight: 750; letter-spacing: -.02em; }
+.topbar .actions { display: flex; gap: 2px; }
+
+main {
+  max-width: 640px; margin: 0 auto;
+  padding: 6px 14px calc(92px + env(safe-area-inset-bottom));
+}
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bar);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+  border-top: 1px solid var(--border);
+}
+.tab {
+  flex: 1; min-width: 0; max-width: 200px; min-height: 58px; padding: 0 1px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: none; border: 0; color: var(--muted);
+  font-size: .64rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap;
+}
+.tab svg { width: 23px; height: 23px; }
+.tab[aria-selected="true"] { color: var(--accent-text); }
+
+/* ---------- Generic building blocks ---------- */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+}
+.btn {
+  min-height: 44px; padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text);
+  font-weight: 600; font-size: .95rem; white-space: nowrap;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
+.btn-danger { color: var(--neg); }
+.btn-danger-solid { background: var(--neg); border-color: transparent; color: #fff; }
+.btn-block { width: 100%; }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: .85rem; border-radius: 10px; }
+.grow { flex: 1; }
+.icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: none; color: var(--muted);
+}
+.icon-btn:active { background: var(--surface-2); }
+.link-btn { background: none; border: 0; color: var(--accent-text); padding: 8px 0; font-weight: 600; font-size: .85rem; min-height: 36px; }
+
+.input {
+  width: 100%; min-width: 0; min-height: 48px; padding: 0 14px;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text);
+  font-size: 17px; /* >=16px prevents iOS auto-zoom on focus */
+  -webkit-appearance: none; appearance: none;
+}
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+.input::placeholder { color: var(--faint); }
+.input.invalid { border-color: var(--neg); animation: shake .3s; }
+input[type="date"].input { display: flex; align-items: center; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+select.input { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height: 180px; }
+.input.big { font-size: 1.6rem; font-weight: 700; min-height: 60px; }
+
+.money-field { position: relative; flex: 1; min-width: 0; }
+.money-field > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-weight: 600; }
+.money-field > .input { padding-left: 28px; }
+.money-field > .input.big { padding-left: 34px; }
+.money-field > .input.big + span, .money-field.big > span { font-size: 1.4rem; }
+
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin: 0 0 6px 2px; text-transform: uppercase; letter-spacing: .05em; }
+.field-error { color: var(--neg); font-size: .9rem; margin: -6px 0 12px 2px; }
+.row { display: flex; gap: 8px; align-items: center; }
+
+/* Segmented control (Long/Short, Gain/Loss, theme…) */
+.seg { display: flex; flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; min-height: 40px; border: 0; background: none; color: var(--muted); border-radius: 9px; font-weight: 650; font-size: .92rem; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.seg .gain[aria-pressed="true"] { background: var(--pos); color: #04120c; }
+.seg .loss[aria-pressed="true"] { background: var(--neg); color: #1a0505; }
+
+.notice { background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: .9rem; color: var(--muted); }
+.notice b { color: var(--text); }
+.tag { display: inline-block; font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: rgba(248,113,113,.15); color: var(--neg); vertical-align: middle; margin-left: 4px; }
+
+/* ---------- Net worth: hero card ---------- */
+.hero { padding: 18px 18px 16px; }
+.hero-label { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .09em; font-weight: 700; }
+.hero-total { font-size: clamp(2.3rem, 11.5vw, 3.3rem); font-weight: 760; letter-spacing: -.03em; line-height: 1.1; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.hero-change { font-size: .95rem; font-weight: 650; }
+.spark { display: block; width: 100%; height: 64px; margin: 14px 0 10px; }
+.spark-empty { font-size: .82rem; color: var(--faint); padding: 14px 0 10px; }
+.chips { display: flex; gap: 6px; }
+.chip { flex: 1; min-height: 34px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--muted); font-weight: 650; font-size: .78rem; }
+.chip[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.alloc { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; margin: 16px 0 10px; background: var(--surface-2); }
+.alloc > i { display: block; height: 100%; min-width: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.hero-sub { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .85rem; color: var(--muted); }
+.hero-sub b { color: var(--text); font-weight: 650; }
+.hero-sub .hero-link { padding: 0; min-height: 0; font-size: inherit; color: var(--muted); font-weight: 400; }
+.hero-sub .hero-link b { color: var(--neg); }
+
+/* ---------- Net worth: category cards and item rows ---------- */
+.cat { padding: 6px 16px 4px; }
+.cat-head { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.cat-head .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.cat-name { flex: 1; margin: 0; font-size: 1rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-total { font-weight: 700; font-size: 1rem; }
+.cat-head .icon-btn { margin-right: -10px; }
+.items { list-style: none; margin: 0; padding: 0; }
+.item {
+  width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--border);
+  text-align: left; color: inherit;
+}
+.item:active { opacity: .6; }
+.item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-date { font-size: .78rem; color: var(--muted); }
+.item-date.stale { color: var(--warn); }
+.item-date.never { color: var(--accent-text); }
+.item-value { font-weight: 700; font-size: 1.08rem; }
+.chev { color: var(--faint); font-size: 1.3rem; line-height: 1; margin-left: -2px; }
+.add-row { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 6px; background: none; border: 0; border-top: 1px solid var(--border); color: var(--accent-text); font-weight: 600; font-size: .92rem; padding: 0; }
+.empty-cat { color: var(--faint); font-size: .9rem; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--border); }
+.bottom-actions { display: grid; gap: 10px; margin-top: 4px; }
+
+/* ---------- Strategy ---------- */
+.intro { font-size: .88rem; margin: 2px 2px 12px; }
+.strat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.strat-head h2 { margin: 0; font-size: 1.08rem; font-weight: 720; }
+.strat-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .75rem; color: var(--faint); margin-top: 4px; min-height: 20px; }
+.strat.editing { border-color: var(--accent); }
+.strat .strat-title { font-weight: 700; margin-bottom: 10px; }
+.md-hint { font-size: .75rem; color: var(--faint); margin: 8px 2px; line-height: 1.9; }
+.md-hint code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+.strat-tools { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.saved-ind { flex: 1; text-align: right; font-size: .78rem; color: var(--faint); padding-right: 4px; }
+
+.md { font-size: .98rem; overflow-wrap: anywhere; }
+.md > :first-child { margin-top: 8px; }
+.md p { margin: 8px 0; }
+.md h3, .md h4, .md h5 { margin: 16px 0 4px; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.md h3 { font-size: .95rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+.md ul, .md ol { margin: 6px 0; padding-left: 22px; }
+.md li { margin: 5px 0; }
+.md code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+.md blockquote { margin: 8px 0; padding: 2px 12px; border-left: 3px solid var(--accent); color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+.md .checklist { list-style: none; padding-left: 0; }
+.md .check { display: flex; gap: 12px; align-items: flex-start; min-height: 40px; padding: 6px 0; margin: 0; cursor: pointer; }
+.md .check .box { flex: none; width: 22px; height: 22px; margin-top: 1px; border: 2px solid var(--faint); border-radius: 7px; display: grid; place-items: center; color: #04120c; font-size: 14px; font-weight: 900; }
+.md .check.done .box { background: var(--pos); border-color: var(--pos); }
+.md .check.done .txt { color: var(--muted); text-decoration: line-through; }
+.md .empty { color: var(--faint); font-style: italic; }
+
+/* ---------- Trades ---------- */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat { margin: 0; padding: 12px 14px; }
+.stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; color: var(--muted); }
+.stat-value { font-size: 1.3rem; font-weight: 750; letter-spacing: -.01em; margin: 2px 0 1px; overflow-wrap: anywhere; }
+.stat-sub { font-size: .74rem; color: var(--faint); }
+.qa { display: grid; gap: 10px; }
+.qa-title { font-weight: 700; font-size: .95rem; }
+.qa-row { display: flex; gap: 8px; }
+.qa-row .ticker { flex: 1.2; text-transform: uppercase; font-weight: 700; }
+.qa-row input[type="date"] { flex: 1; }
+.qa-row .btn-primary { min-width: 92px; min-height: 48px; font-size: 1rem; }
+.bars { display: block; width: 100%; height: 90px; margin: 10px 0 6px; }
+.chart-meta { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); }
+.day { margin-bottom: 12px; padding: 4px 16px; }
+.day-head { display: flex; justify-content: space-between; align-items: center; min-height: 40px; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.day-head b { font-size: .95rem; }
+.trades { list-style: none; margin: 0; padding: 0; }
+.trade {
+  width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px;
+  padding: 8px 0; background: none; border: 0; border-top: 1px solid var(--border);
+  text-align: left; color: inherit;
+}
+.trade:active { opacity: .6; }
+.tk { font-weight: 800; min-width: 56px; letter-spacing: .02em; }
+.trade-mid { flex: 1; min-width: 0; font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dir { font-weight: 700; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; margin-right: 6px; background: var(--surface-2); }
+.dir.long { color: var(--pos); }
+.dir.short { color: var(--neg); }
+.trade-pnl { font-weight: 750; }
+/* ---------- Bills ---------- */
+.warn { color: var(--warn); }
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 14px 0 0; }
+.progress > i { display: block; height: 100%; background: var(--pos); border-radius: 99px; transition: width .3s ease; }
+.bill { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--border); }
+.paid-btn { flex: none; width: 44px; height: 44px; margin-left: -8px; display: grid; place-items: center; background: none; border: 0; }
+.paid-btn .ring { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--faint); display: grid; place-items: center; color: #04120c; font-size: 14px; font-weight: 900; }
+.paid-btn[aria-pressed="true"] .ring { background: var(--pos); border-color: var(--pos); }
+.bill-main { flex: 1; min-width: 0; min-height: 62px; display: flex; align-items: center; gap: 10px; padding: 10px 0; background: none; border: 0; text-align: left; color: inherit; }
+.bill-main:active { opacity: .6; }
+.bill.is-paid .item-name, .bill.is-paid .item-value { color: var(--muted); }
+/* ---------- Backup & safety ---------- */
+.cloud-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.cloud-head { font-size: .95rem; }
+.cloud-status { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+.steps { display: grid; gap: 8px; font-size: .88rem; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; line-height: 1.5; }
+.steps b { color: var(--text); }
+.steps a, .helptext a { color: var(--accent-text); font-weight: 600; }
+.notice .link-btn { padding: 0 0 0 4px; min-height: 0; font-size: inherit; }
+.notice-bad { border-color: var(--neg); border-style: solid; }
+
+/* ---------- Goals ---------- */
+.goal-add { display: flex; gap: 8px; margin-bottom: 12px; }
+.goal-add > .input { flex: 1; }
+.goal-add > .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.goal-text { font-weight: 600; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.bill.is-paid .goal-text { color: var(--muted); text-decoration: line-through; }
+
+/* ---------- Debts ---------- */
+.item-date .never { color: var(--accent-text); }
+.debt-add { display: flex; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
+.debt-add > .input { flex: 1.3; }
+.debt-add > .money-field { flex: 1; }
+.debt-add > .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.empty-state { text-align: center; color: var(--faint); padding: 26px 10px; font-size: .92rem; }
+
+/* ---------- Bottom sheet, dialog, toast ---------- */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; animation: fade .2s ease; }
+.sheet {
+  position: fixed; left: 0; right: 0; z-index: 51;
+  bottom: var(--kb, 0px);
+  max-width: 640px; margin: 0 auto;
+  max-height: calc(var(--vvh, 100vh) - 30px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: var(--shadow);
+  padding: 6px 18px calc(18px + env(safe-area-inset-bottom));
+  animation: up .28s cubic-bezier(.2,.8,.2,1);
+}
+.grip { width: 40px; height: 5px; border-radius: 9px; background: var(--border); margin: 4px auto 6px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-head h2 { margin: 0; font-size: 1.15rem; font-weight: 720; }
+.sheet-head .icon-btn { margin-right: -10px; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+.sheet-actions .btn { min-height: 50px; }
+.preview { font-size: .88rem; color: var(--muted); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: -4px 0 14px; }
+.preview b { color: var(--text); }
+.section-title { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 20px 2px 8px; }
+.section-title:first-child { margin-top: 4px; }
+.setting-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.setting-row > span { flex: 1; font-size: .95rem; }
+.stack { display: grid; gap: 8px; }
+.helptext { font-size: .82rem; color: var(--muted); margin: 6px 2px 0; line-height: 1.5; }
+
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 110; animation: fade .15s; }
+.dialog {
+  position: fixed; z-index: 111; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 32px));
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow);
+  padding: 20px; animation: pop .18s ease;
+}
+.dialog h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.dialog p { margin: 0 0 18px; color: var(--muted); font-size: .95rem; white-space: pre-line; }
+.dialog-actions { display: flex; gap: 10px; }
+.dialog-actions .btn { flex: 1; min-height: 48px; }
+
+.toast {
+  position: fixed; left: 50%; z-index: 120;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px); width: max-content;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--text); color: var(--bg);
+  padding: 12px 16px; border-radius: 14px; font-weight: 600; font-size: .92rem;
+  box-shadow: var(--shadow); animation: toastIn .25s ease;
+}
+.toast button { background: none; border: 0; color: var(--accent); font-weight: 750; padding: 4px 0; }
+:root[data-theme="light"] .toast button { color: #93c5fd; }
+
+/* ---------- PIN lock screen ---------- */
+.lock {
+  position: fixed; inset: 0; z-index: 100; background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+}
+.lock-inner { width: 100%; max-width: 300px; text-align: center; }
+.lock-icon { color: var(--accent-text); margin-bottom: 8px; }
+.lock h2 { margin: 0 0 18px; font-size: 1.2rem; font-weight: 650; }
+.pin-dots { display: flex; justify-content: center; gap: 16px; margin-bottom: 30px; min-height: 16px; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
+.pin-dots i.on { background: var(--text); border-color: var(--text); }
+.pin-dots.bad { animation: shake .35s; }
+.pin-dots.bad i { border-color: var(--neg); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 22px; }
+.keypad button { aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--surface-2); font-size: 1.7rem; font-weight: 500; }
+.keypad button:active { background: var(--border); }
+.keypad .ghost { background: none; font-size: 1rem; color: var(--muted); }
+
+/* ---------- Animations ---------- */
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* Wider screens: a little more breathing room */
+@media (min-width: 700px) {
+  main { padding-top: 14px; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1 id="title">Net Worth</h1>
+    <div class="actions">
+      <button class="icon-btn" id="btn-lock" data-action="lock" aria-label="Lock app" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <button class="icon-btn" data-action="settings" aria-label="Settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <nav class="tabbar" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-action="tab" data-tab="networth">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>
+      <span>Net Worth</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="bills">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8.5 14.5l2 2 4-4"/></svg>
+      <span>Bills</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="debts">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+      <span>Debts</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="goals">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/></svg>
+      <span>Goals</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="strategy">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M8 7h8M8 11h5"/></svg>
+      <span>Strategy</span>
+    </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="trades">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v4M7 17v4M17 3v6M17 15v6"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/></svg>
+      <span>Trades</span>
+    </button>
+  </nav>
+</div>
+
+<div id="sheet-root"></div>
+<div id="dialog-root"></div>
+<div id="toast-root"></div>
+
+<!-- PIN lock overlay (only shown when a PIN is set) -->
+<div id="lock" class="lock" hidden>
+  <div class="lock-inner">
+    <div class="lock-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <h2>Enter PIN</h2>
+    <div class="pin-dots" id="pin-dots"></div>
+    <div class="keypad" id="keypad">
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button class="ghost" data-key="forgot">Forgot</button><button data-key="0">0</button><button class="ghost" data-key="back" aria-label="Delete">⌫</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* =============================================================================
+   1. CONFIG
+   ========================================================================== */
+const APP_VERSION    = '1.3.0';
+const APP_ID         = 'networth-tracker';
+const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
+const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
+const STALE_DAYS     = 30;               // values older than this get a "stale" highlight
+const LOCK_AFTER_MS  = 60 * 1000;        // re-lock if the app was in the background this long
+const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
+const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
+const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
+const TAB_TITLES = { networth: 'Net Worth', bills: 'Bills', debts: 'Debts', goals: 'Goals', strategy: 'Strategy', trades: 'Day Trades' };
+
+/* Small inline SVG icon set (stroke = currentColor). */
+const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  plus:  svg('<path d="M12 5v14M5 12h14"/>', 18),
+  more:  svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  up:    svg('<path d="M6 15l6-6 6 6"/>'),
+  down:  svg('<path d="M6 9l6 6 6-6"/>'),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
+};
+
+/* =============================================================================
+   2. UTILITIES
+   ========================================================================== */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Escape text before inserting into HTML. ALWAYS use for user-entered strings. */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* Dates are stored as local "YYYY-MM-DD" strings (never toISOString(),
+   which is UTC and would shift the day in the evening in the US). */
+const pad = (n) => String(n).padStart(2, '0');
+const dateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => dateStr(new Date());
+function parseDate(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); }
+function isValidDateStr(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseDate(s).getTime()); }
+function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return dateStr(d); }
+function startOfWeekStr() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dateStr(d); } // Monday
+function fmtDate(s, opts) {
+  const d = parseDate(s);
+  const o = opts || { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' };
+  return d.toLocaleDateString('en-US', o);
+}
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function relDays(s) {
+  const n = daysBetween(s, todayStr());
+  if (n <= 0) return 'today';
+  if (n === 1) return 'yesterday';
+  if (n < 45) return `${n} days ago`;
+  if (n < 365) return `${Math.round(n / 30.4)} mo ago`;
+  return `${(n / 365).toFixed(1)} yr ago`;
+}
+
+/* Money formatting: USD with commas. `whole` = round to dollars. */
+const FMT = {
+  2: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  0: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+};
+function money(n, opts = {}) {
+  const whole = opts.whole ?? state.settings.wholeDollars;
+  const v = Number(n) || 0;
+  const str = FMT[whole ? 0 : 2].format(Math.abs(v));
+  const isZero = Math.abs(v) < (whole ? 0.5 : 0.005);
+  if (v < 0 && !isZero) return '−' + str;
+  if (opts.sign && v > 0 && !isZero) return '+' + str;
+  return str;
+}
+
+/** Parse user-typed money: "12,500", "$1,234.56", "-50", "(50)" → number, or NaN if invalid. */
+function parseMoney(input) {
+  let s = String(input ?? '').trim().replace(/[$,\s]/g, '');
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (s[0] === '-' || s[0] === '−') { neg = !neg; s = s.slice(1); }
+  else if (s[0] === '+') s = s.slice(1);
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  const v = round2(parseFloat(s));
+  return neg ? -v : v;
+}
+/** Number → plain editable string for inputs (no $ or commas). */
+const rawNum = (v) => (Number.isInteger(v) ? String(v) : Number(v).toFixed(2));
+
+/** Tiny non-cryptographic hash (cyrb53) used for the PIN privacy screen. */
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/* =============================================================================
+   3. STATE & STORAGE
+   -----------------------------------------------------------------------------
+   Data shape (also the export/import format):
+   {
+     version: 1,
+     settings:   { theme, wholeDollars, pinHash, pinSalt, pinLength, lastBackup },
+     categories: [{ id, name, items: [{ id, name, value, updated }] }],     // assets
+     debts:      [{ id, name, balance, apr, minPayment, updated, notes }]    // subtracted from net worth
+     history:    [{ date: 'YYYY-MM-DD', total }]   // one net-worth snapshot per day
+     bills:      [{ id, name, amount, dueDay: 1-31, autopay, notes, paid: ['YYYY-MM', …] }]
+     goals:      [{ id, text, done, doneAt: 'YYYY-MM-DD'|null }]          // array order = display order
+     strategy:   [{ id, title, body (markdown), updated (ISO) }],
+     trades:     [{ id, ts, date, ticker, dir: 'long'|'short'|'', pnl, notes }],
+     ui:         { tab, chartRange }
+   }
+   ========================================================================== */
+const DEFAULT_STRATEGY = [
+  ['Risk Management', '> Example rules: replace them with your own.\n\n- Max risk per trade: **1%** of account\n- Max daily loss: **3%**. Stop trading for the day when hit\n- Walk away after **3 losing trades** in a row\n- Never widen a stop. Never average down on a loser.\n- No trades in the first 5 minutes after the open'],
+  ['Entry Criteria', '- Setup is on my playbook list\n- Clear level for the stop *before* entry\n- Reward-to-risk at least **2 : 1**\n- Volume confirms the move'],
+  ['Exit Criteria', '- Stop is hit, no exceptions\n- Take partials at **1R**, move stop to break-even\n- Close the rest at target or before the close'],
+  ['Position Sizing', '**Shares = (Account × Risk %) ÷ (Entry − Stop)**\n\nExample: $25,000 × 1% = $250 risk. Entry $50.00, stop $49.50 → 500 shares.\n\n- Half size after 2 losses in a row\n- Max position: 25% of buying power'],
+  ['Daily Process', '### Pre-market\n- [ ] Check economic calendar & earnings\n- [ ] Build watchlist (gappers, news)\n- [ ] Mark key levels\n- [ ] Set today\'s max loss\n\n### After the close\n- [ ] Log every trade in Day Trades\n- [ ] Review best & worst trade\n- [ ] One thing to improve tomorrow'],
+  ['Weekly Review', '- [ ] Review weekly P&L and win rate\n- [ ] Which setups worked? Which didn\'t?\n- [ ] Did I follow every rule?'],
+  ['Notes', ''],
+];
+
+function defaultState() {
+  const item = (name) => ({ id: uid(), name, value: 0, updated: null });
+  return {
+    version: SCHEMA_VERSION,
+    settings: { theme: 'dark', wholeDollars: false, pinHash: null, pinSalt: null, pinLength: 0, lastBackup: null },
+    categories: [
+      { id: uid(), name: 'Cash', items: [item('Checking'), item('Savings 1'), item('Savings 2')] },
+      { id: uid(), name: 'Investments', items: [item('Brokerage'), item('Crypto')] },
+      { id: uid(), name: 'Retirement', items: [item('401(k)'), item('IRA')] },
+      { id: uid(), name: 'Cars', items: [item('Car 1')] },
+    ],
+    debts: [],
+    history: [],
+    bills: [],
+    goals: [],
+    strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
+    trades: [],
+    ui: { tab: 'networth', chartRange: '3M' },
+  };
+}
+
+/**
+ * Validate and clean any incoming data (from localStorage or an imported file).
+ * Unknown fields are dropped, bad values are fixed, missing sections get defaults.
+ * Add schema migrations here when SCHEMA_VERSION changes.
+ */
+function normalizeState(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('Not a valid data object');
+  const d = defaultState();
+  const str = (v, max = 200) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? round2(n) : 0; };
+  const st = s.settings && typeof s.settings === 'object' ? s.settings : {};
+  const seenIds = new Set();
+  const id = (v) => { let x = str(v, 40); if (!x || seenIds.has(x)) x = uid(); seenIds.add(x); return x; };
+
+  const out = {
+    version: SCHEMA_VERSION,
+    settings: {
+      theme: st.theme === 'light' ? 'light' : 'dark',
+      wholeDollars: !!st.wholeDollars,
+      pinHash: typeof st.pinHash === 'string' && st.pinHash ? st.pinHash : null,
+      pinSalt: typeof st.pinSalt === 'string' ? st.pinSalt : null,
+      pinLength: Number.isInteger(st.pinLength) && st.pinLength >= 4 && st.pinLength <= 6 ? st.pinLength : 0,
+      lastBackup: isValidDateStr(st.lastBackup) ? st.lastBackup : null,
+    },
+    categories: Array.isArray(s.categories)
+      ? s.categories.filter((c) => c && typeof c === 'object' && c.kind !== 'liability').map((c) => ({
+          id: id(c.id),
+          name: str(c.name, 60).trim() || 'Untitled',
+          items: (Array.isArray(c.items) ? c.items : []).filter((i) => i && typeof i === 'object').map((i) => ({
+            id: id(i.id),
+            name: str(i.name, 80).trim() || 'Untitled',
+            value: Math.abs(num(i.value)),
+            updated: isValidDateStr(i.updated) ? i.updated : null,
+          })),
+        }))
+      : d.categories,
+    debts: [
+      ...(Array.isArray(s.debts) ? s.debts : []),
+      // Migration: older data kept debts as "liability" categories on the Net Worth tab
+      ...(Array.isArray(s.categories) ? s.categories.filter((c) => c && c.kind === 'liability' && Array.isArray(c.items))
+        .flatMap((c) => c.items.map((i) => ({ ...i, balance: i && i.value, notes: c.name }))) : []),
+    ].filter((x) => x && typeof x === 'object').map((x) => ({
+      id: id(x.id),
+      name: str(x.name, 80).trim() || 'Untitled',
+      balance: Math.abs(num(x.balance)),
+      apr: x.apr === null || x.apr === '' || x.apr === undefined || !Number.isFinite(Number(x.apr)) ? null : Math.min(100, Math.abs(round2(x.apr))),
+      minPayment: x.minPayment === null || x.minPayment === '' || x.minPayment === undefined || !Number.isFinite(Number(x.minPayment)) ? null : Math.abs(num(x.minPayment)),
+      updated: isValidDateStr(x.updated) ? x.updated : null,
+      notes: str(x.notes, 300),
+    })),
+    history: [],
+    goals: (Array.isArray(s.goals) ? s.goals : []).filter((g) => g && typeof g === 'object' && String(g.text ?? '').trim()).map((g) => ({
+      id: id(g.id),
+      text: str(g.text, 300).trim(),
+      done: !!g.done,
+      doneAt: g.done && isValidDateStr(g.doneAt) ? g.doneAt : null,
+    })),
+    bills: Array.isArray(s.bills)
+      ? s.bills.filter((b) => b && typeof b === 'object').map((b) => ({
+          id: id(b.id),
+          name: str(b.name, 80).trim() || 'Untitled',
+          amount: Math.abs(num(b.amount)),
+          dueDay: Math.min(31, Math.max(1, parseInt(b.dueDay, 10) || 1)),
+          autopay: !!b.autopay,
+          notes: str(b.notes, 300),
+          paid: (Array.isArray(b.paid) ? b.paid : []).filter((m) => typeof m === 'string' && /^\d{4}-\d{2}$/.test(m)).slice(-24),
+        }))
+      : [],
+    strategy: Array.isArray(s.strategy)
+      ? s.strategy.filter((x) => x && typeof x === 'object').map((x) => ({
+          id: id(x.id),
+          title: str(x.title, 80) || 'Untitled',
+          body: str(x.body, 100000).replace(/\r\n?/g, '\n'),
+          updated: typeof x.updated === 'string' ? x.updated : null,
+        }))
+      : d.strategy,
+    trades: Array.isArray(s.trades)
+      ? s.trades.filter((t) => t && typeof t === 'object').map((t) => ({
+          id: id(t.id),
+          ts: Number.isFinite(Number(t.ts)) ? Number(t.ts) : 0,
+          date: isValidDateStr(t.date) ? t.date : todayStr(),
+          ticker: cleanTicker(t.ticker),
+          dir: t.dir === 'long' || t.dir === 'short' ? t.dir : '',
+          pnl: num(t.pnl),
+          notes: str(t.notes, 500),
+        }))
+      : [],
+    ui: {
+      tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
+      chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
+    },
+  };
+  // History: valid points only, one per day (last wins), sorted oldest → newest.
+  const byDate = new Map();
+  (Array.isArray(s.history) ? s.history : []).forEach((h) => {
+    if (h && isValidDateStr(h.date) && Number.isFinite(Number(h.total))) byDate.set(h.date, round2(h.total));
+  });
+  out.history = [...byDate.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, total]) => ({ date, total }));
+  return out;
+}
+
+function cleanTicker(v) { return String(v ?? '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 12); }
+
+function loadState() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch (e) {
+    console.error('Could not read saved data', e);
+    // Keep the unreadable copy so it isn't lost. A developer can recover it from devtools.
+    try { if (raw) localStorage.setItem(`${STORAGE_KEY}.corrupt-${Date.now()}`, raw); } catch (_) { /* ignore */ }
+  }
+  return defaultState();
+}
+
+let state = loadState();
+
+/** Transient UI state: not persisted. */
+const ui = {
+  editingSection: null,  // id of the strategy section in edit mode
+  tradeLimit: 50,        // how many trades to show before "Show more"
+  tradeDraft: null,      // quick-add form values (survive re-renders)
+  debtDraft: { name: '', balance: '' },
+  goalDraft: '',
+  locked: false,
+  pin: '',
+  hiddenAt: 0,
+};
+
+/** Write everything to localStorage. Returns false (and warns) if storage fails. */
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (cloud) cloudSchedule(); // encrypted upload a few seconds after the last change
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('⚠️ Couldn\'t save. Storage is full or blocked. Export a backup now.', { duration: 7000 });
+    return false;
+  }
+}
+
+/** Standard path for any net-worth change: snapshot history → save → re-render. */
+function commit() {
+  recordSnapshot();
+  save();
+  render();
+}
+
+/* =============================================================================
+   4. CALCULATIONS
+   ========================================================================== */
+const findCat = (id) => state.categories.find((c) => c.id === id);
+const catSubtotal = (c) => round2(c.items.reduce((sum, i) => sum + (Number(i.value) || 0), 0));
+
+/** Net worth = all asset categories − all debts (Debts tab). */
+function computeTotals() {
+  let assets = 0;
+  const cats = state.categories.map((c, idx) => {
+    const sub = catSubtotal(c);
+    assets += sub;
+    return { c, sub, color: PALETTE[idx % PALETTE.length] };
+  });
+  const liabilities = round2(state.debts.reduce((sum, d) => sum + d.balance, 0));
+  return { assets: round2(assets), liabilities, net: round2(assets - liabilities), cats };
+}
+
+/** Store today's net worth (one point per day; today's point is overwritten). */
+function recordSnapshot() {
+  const total = computeTotals().net;
+  const h = state.history;
+  const last = h[h.length - 1];
+  const today = todayStr();
+  if (last && last.date === today) { last.total = total; return; }
+  if (!last && total === 0) return;            // don't start the chart at an empty $0
+  if (last && last.total === total) return;    // unchanged since last snapshot
+  h.push({ date: today, total });
+  if (h.length > 3000) h.splice(0, h.length - 3000);
+}
+
+/** History points for the selected chart range (ends at today's live total). */
+function chartPoints(currentNet, rangeKey) {
+  const series = state.history.filter((p) => p.date <= todayStr()).map((p) => ({ ...p }));
+  const last = series[series.length - 1];
+  if (!last || last.date !== todayStr()) series.push({ date: todayStr(), total: currentNet });
+  else last.total = currentNet;
+
+  const days = RANGES[rangeKey];
+  if (!Number.isFinite(days)) return series;
+  const cutoff = addDays(todayStr(), -days);
+  const inRange = series.filter((p) => p.date >= cutoff);
+  // Carry the last value from before the range so "change over 1M" is meaningful.
+  const before = series.filter((p) => p.date < cutoff).pop();
+  if (before) inRange.unshift({ date: cutoff, total: before.total });
+  return inRange;
+}
+
+/** Day-trade totals for today / this week / this month / all time. */
+function tradeStats() {
+  const today = todayStr(), wk = startOfWeekStr(), mo = today.slice(0, 7);
+  const z = () => ({ pnl: 0, n: 0 });
+  const s = { today: z(), week: z(), month: z(), all: { pnl: 0, n: 0, wins: 0, losses: 0 } };
+  for (const t of state.trades) {
+    const add = (o) => { o.pnl += t.pnl; o.n++; };
+    if (t.date === today) add(s.today);
+    if (t.date >= wk) add(s.week);
+    if (t.date.slice(0, 7) === mo) add(s.month);
+    add(s.all);
+    if (t.pnl > 0) s.all.wins++; else if (t.pnl < 0) s.all.losses++;
+  }
+  for (const k of Object.keys(s)) s[k].pnl = round2(s[k].pnl);
+  return s;
+}
+
+/** Map of date → summed P&L. */
+function dailyPnl() {
+  const m = new Map();
+  for (const t of state.trades) m.set(t.date, round2((m.get(t.date) || 0) + t.pnl));
+  return m;
+}
+
+/* =============================================================================
+   5. CHARTS (pure inline SVG, no libraries)
+   ========================================================================== */
+/** Net-worth line chart. x is scaled by real date so gaps are honest. */
+function sparklineSVG(points, color) {
+  const W = 300, H = 64, P = 3;
+  const xs = points.map((p) => parseDate(p.date).getTime());
+  const minX = xs[0], spanX = (xs[xs.length - 1] - minX) || 1;
+  let minY = Math.min(...points.map((p) => p.total)), maxY = Math.max(...points.map((p) => p.total));
+  if (minY === maxY) { minY -= 1; maxY += 1; }
+  const X = (x) => (P + ((x - minX) / spanX) * (W - 2 * P)).toFixed(1);
+  const Y = (y) => (P + (1 - (y - minY) / (maxY - minY)) * (H - 2 * P)).toFixed(1);
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i])},${Y(p.total)}`).join(' ');
+  const area = `${line} L${X(xs[xs.length - 1])},${H} L${X(minX)},${H} Z`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Net worth history chart">
+    <defs><linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:${color};stop-opacity:.32"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#sparkFill)"/>
+    <path d="${line}" fill="none" style="stroke:${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
+/** Daily P&L bar chart (green up / red down from a zero line). */
+function barsSVG(days) {
+  const W = 300, H = 90, P = 4;
+  const vals = days.map((d) => d.pnl);
+  const maxV = Math.max(0, ...vals), minV = Math.min(0, ...vals);
+  const span = (maxV - minV) || 1;
+  const Y = (v) => P + (1 - (v - minV) / span) * (H - 2 * P);
+  const slot = (W - 2 * P) / days.length, bw = Math.max(2, slot * 0.68);
+  const zero = Y(0);
+  const bars = days.map((d, i) => {
+    const y = Math.min(Y(d.pnl), zero), h = Math.max(1.5, Math.abs(Y(d.pnl) - zero));
+    const col = d.pnl >= 0 ? 'var(--pos)' : 'var(--neg)';
+    return `<rect x="${(P + i * slot + (slot - bw) / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" style="fill:${col}"><title>${fmtDate(d.date)}: ${money(d.pnl, { sign: true, whole: false })}</title></rect>`;
+  }).join('');
+  return `<svg class="bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily P&L chart">
+    <line x1="0" x2="${W}" y1="${zero.toFixed(1)}" y2="${zero.toFixed(1)}" style="stroke:var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>${bars}</svg>`;
+}
+
+/* =============================================================================
+   6. MARKDOWN (small, safe subset for the Strategy tab)
+   Supports: # / ## / ### headings, - bullets, 1. numbered, - [ ] checkboxes
+   (tappable), > quotes, ---, **bold**, *italic*, `code`, ~~strike~~.
+   All text is HTML-escaped first, so user content can never inject markup.
+   ========================================================================== */
+function mdInline(text) {
+  let s = esc(text);
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+  s = s.replace(/(^|[\s(])_([^_\s][^_]*?)_(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  return s;
+}
+
+function renderMarkdown(src) {
+  const lines = String(src || '').split('\n');
+  let html = '', list = null, para = [];
+  const flush = () => { if (para.length) { html += `<p>${para.map(mdInline).join('<br>')}</p>`; para = []; } };
+  const close = () => { if (list) { html += list === 'ol' ? '</ol>' : '</ul>'; list = null; } };
+  const open = (kind) => {
+    if (list === kind) return;
+    close();
+    html += kind === 'ol' ? '<ol>' : kind === 'check' ? '<ul class="checklist">' : '<ul>';
+    list = kind;
+  };
+  lines.forEach((line, i) => {
+    let m;
+    if (!line.trim()) { flush(); close(); return; }
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))) { flush(); close(); const h = m[1].length + 2; html += `<h${h}>${mdInline(m[2])}</h${h}>`; return; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flush(); close(); html += '<hr>'; return; }
+    if ((m = line.match(/^\s*[-*+]\s+\[( |x|X)\]\s?(.*)$/))) {
+      flush(); open('check');
+      const done = m[1] !== ' ';
+      html += `<li class="check${done ? ' done' : ''}" data-action="toggle-check" data-line="${i}" role="checkbox" aria-checked="${done}"><span class="box">${done ? '✓' : ''}</span><span class="txt">${mdInline(m[2])}</span></li>`;
+      return;
+    }
+    if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) { flush(); open('ul'); html += `<li>${mdInline(m[1])}</li>`; return; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flush(); open('ol'); html += `<li>${mdInline(m[1])}</li>`; return; }
+    if ((m = line.match(/^>\s?(.*)$/))) { flush(); close(); html += `<blockquote>${mdInline(m[1])}</blockquote>`; return; }
+    close(); para.push(line);
+  });
+  flush(); close();
+  return html || '<p class="empty">Empty. Tap Edit to write something.</p>';
+}
+
+/* =============================================================================
+   7. UI PRIMITIVES: bottom sheet, confirm dialog, toast
+   ========================================================================== */
+let sheetOnClose = null;
+
+/** Open a bottom sheet. onMount(sheetEl) wires up its form. Only one at a time. */
+function openSheet({ title, body, onMount, onClose }) {
+  const root = $('#sheet-root');
+  root.innerHTML = `
+    <div class="backdrop" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="grip"></div>
+      <div class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${ICON.close}</button></div>
+      <div class="sheet-body">${body}</div>
+    </div>`;
+  sheetOnClose = onClose || null;
+  $$('[data-close]', root).forEach((el) => el.addEventListener('click', closeSheet));
+  document.body.classList.add('sheet-open');
+  if (onMount) onMount($('.sheet', root));
+}
+
+function closeSheet() {
+  const root = $('#sheet-root');
+  if (!root.innerHTML) return;
+  if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
+  root.innerHTML = '';
+  document.body.classList.remove('sheet-open');
+  const cb = sheetOnClose; sheetOnClose = null;
+  if (cb) cb();
+}
+
+/** Promise-based confirm dialog. Resolves true/false. */
+function confirmBox(message, { title = 'Are you sure?', ok = 'OK', cancel = 'Cancel', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const root = $('#dialog-root');
+    root.innerHTML = `
+      <div class="dialog-backdrop"></div>
+      <div class="dialog" role="alertdialog" aria-modal="true">
+        <h3>${esc(title)}</h3><p>${esc(message)}</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" data-r="0">${esc(cancel)}</button>
+          <button type="button" class="btn ${danger ? 'btn-danger-solid' : 'btn-primary'}" data-r="1">${esc(ok)}</button>
+        </div>
+      </div>`;
+    const done = (v) => { document.removeEventListener('keydown', onKey, true); root.innerHTML = ''; resolve(v); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); done(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); }
+    };
+    $$('[data-r]', root).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); done(b.dataset.r === '1'); }));
+    $('.dialog-backdrop', root).addEventListener('click', () => done(false));
+    document.addEventListener('keydown', onKey, true);
+  });
+}
+
+/** Dialog with several stacked choices. Resolves the chosen value, or null for Cancel. */
+function choiceBox(message, { title = 'Choose', choices = [] } = {}) {
+  return new Promise((resolve) => {
+    const root = $('#dialog-root');
+    root.innerHTML = `
+      <div class="dialog-backdrop"></div>
+      <div class="dialog" role="alertdialog" aria-modal="true">
+        <h3>${esc(title)}</h3><p>${esc(message)}</p>
+        <div class="stack">
+          ${choices.map((c, i) => `<button type="button" class="btn${c.primary ? ' btn-primary' : ''}" data-i="${i}" style="white-space:normal;min-height:48px">${esc(c.label)}</button>`).join('')}
+          <button type="button" class="btn" data-i="-1">Cancel</button>
+        </div>
+      </div>`;
+    const done = (v) => { root.innerHTML = ''; resolve(v); };
+    $$('[data-i]', root).forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const i = Number(b.dataset.i);
+      done(i >= 0 ? choices[i].value : null);
+    }));
+    $('.dialog-backdrop', root).addEventListener('click', () => done(null));
+  });
+}
+
+let toastTimer = null;
+/** Brief message near the bottom. Optional action button. */
+function toast(msg, { duration = 2600, action, onAction } = {}) {
+  const root = $('#toast-root');
+  clearTimeout(toastTimer);
+  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${action ? `<button type="button">${esc(action)}</button>` : ''}</div>`;
+  if (action) $('button', root).addEventListener('click', () => { root.innerHTML = ''; onAction && onAction(); });
+  toastTimer = setTimeout(() => { root.innerHTML = ''; }, duration);
+}
+
+/** Segmented control HTML. Read the chosen value from el.dataset.value. */
+function segHTML(group, options, current, { toggle = false } = {}) {
+  return `<div class="seg" data-group="${group}" data-value="${esc(current)}"${toggle ? ' data-toggle="1"' : ''} role="group">
+    ${options.map(([v, label, cls]) => `<button type="button" class="${cls || ''}" data-action="seg" data-value="${v}" aria-pressed="${v === current}">${label}</button>`).join('')}
+  </div>`;
+}
+
+function flagInvalid(input) {
+  if (!input) return;
+  input.classList.remove('invalid'); void input.offsetWidth; input.classList.add('invalid');
+  setTimeout(() => input.classList.remove('invalid'), 1200);
+}
+
+/* =============================================================================
+   8. VIEWS: each returns an HTML string for <main>
+   ========================================================================== */
+function render() {
+  const tab = state.ui.tab;
+  $('#title').textContent = TAB_TITLES[tab];
+  $('#btn-lock').hidden = !state.settings.pinHash;
+  $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  const view = $('#view');
+  if (tab === 'bills') view.innerHTML = viewBills();
+  else if (tab === 'debts') view.innerHTML = viewDebts();
+  else if (tab === 'goals') view.innerHTML = viewGoals();
+  else if (tab === 'strategy') view.innerHTML = viewStrategy();
+  else if (tab === 'trades') view.innerHTML = viewTrades();
+  else view.innerHTML = viewNetWorth();
+  // Grow strategy textareas to fit their content
+  $$('textarea.strat-body', view).forEach(autosize);
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.settings.theme;
+  $('meta[name="theme-color"]').setAttribute('content', state.settings.theme === 'light' ? '#f2f4f7' : '#0a0e13');
+}
+
+/* ---------- 8a. Net Worth tab ---------- */
+function viewNetWorth() {
+  const T = computeTotals();
+  const today = todayStr();
+  const allItems = state.categories.flatMap((c) => c.items);
+  const never = allItems.filter((i) => !i.updated).length;
+  const stale = allItems.filter((i) => i.updated && daysBetween(i.updated, today) > STALE_DAYS).length;
+
+  let notice = '';
+  if (allItems.length && never === allItems.length) notice = `<div class="notice">👋 <b>Welcome!</b> Tap any account below to enter its current value. Everything stays on this device.</div>`;
+  else if (stale) notice = `<div class="notice">⏰ <b>${plural(stale, 'value')}</b> not updated in over ${STALE_DAYS} days (highlighted below).</div>`;
+
+  // Data-safety nudge: shown until cloud backup is on (or a recent export exists)
+  let safety = '';
+  if (!isEmptyState()) {
+    const age = state.settings.lastBackup ? daysBetween(state.settings.lastBackup, today) : null;
+    if (cloud && cloud.lastError) safety = `<div class="notice notice-bad">⚠️ <b>Cloud backup isn't working.</b> ${esc(cloud.lastError)} <button class="link-btn" data-action="settings">Open settings</button></div>`;
+    else if (cloud && cloud.hold) safety = `<div class="notice">⏸ <b>Cloud backup is paused</b> after an erase. <button class="link-btn" data-action="settings">Review</button></div>`;
+    else if (!cloud && (age === null || age > 14)) safety = `<div class="notice">💾 <b>${age === null ? 'Your data isn\'t backed up yet.' : `Last backup was ${age} days ago.`}</b> Turn on automatic cloud backup so a lost phone doesn't mean lost data. <button class="link-btn" data-action="settings">Set up</button></div>`;
+  }
+
+  return `
+    ${heroHTML(T)}
+    ${safety}
+    ${notice}
+    ${T.cats.map(({ c, sub, color }) => categoryHTML(c, sub, color)).join('')}
+    ${state.categories.length ? '' : '<div class="empty-state">No categories yet. Add one below.</div>'}
+    <div class="bottom-actions">
+      <button class="btn btn-block" data-action="mark-all">${ICON.check} Mark all updated today</button>
+      <button class="btn btn-block" data-action="add-cat">${ICON.plus} Add category</button>
+    </div>`;
+}
+
+function heroHTML(T) {
+  const range = state.ui.chartRange;
+  const pts = chartPoints(T.net, range);
+  let change = '<div class="hero-change muted">&nbsp;</div>', chart;
+  if (pts.length >= 2) {
+    const first = pts[0].total, delta = round2(pts[pts.length - 1].total - first);
+    const pct = first ? (delta / Math.abs(first)) * 100 : null;
+    const cls = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'muted';
+    change = `<div class="hero-change ${cls} num">${delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} ${money(Math.abs(delta))}${pct != null ? ` (${Math.abs(pct).toFixed(1)}%)` : ''} <span class="muted">· ${RANGE_LABELS[range]}</span></div>`;
+    chart = sparklineSVG(pts, delta < 0 ? 'var(--neg)' : 'var(--pos)');
+  } else {
+    chart = '<div class="spark-empty">Your net-worth chart builds itself, one snapshot per day, as you update values.</div>';
+  }
+  const chips = Object.keys(RANGES).map((k) => `<button class="chip" data-action="range" data-range="${k}" aria-pressed="${k === range}">${k}</button>`).join('');
+
+  // Allocation bar (assets only)
+  const assetCats = T.cats.filter((x) => x.sub > 0);
+  const alloc = T.assets > 0 ? `
+    <div class="alloc">${assetCats.map((x) => `<i style="width:${(x.sub / T.assets * 100).toFixed(2)}%;background:${x.color}"></i>`).join('')}</div>
+    <div class="legend">${assetCats.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.c.name)} ${Math.round(x.sub / T.assets * 100)}%</span>`).join('')}</div>` : '';
+  const hasLiab = state.debts.length > 0;
+
+  return `
+    <section class="card hero">
+      <div class="hero-label">Total Net Worth</div>
+      <div class="hero-total num${T.net < 0 ? ' neg' : ''}" id="nw-total">${money(T.net)}</div>
+      ${change}
+      ${chart}
+      <div class="chips">${chips}</div>
+      ${alloc}
+      ${hasLiab ? `<div class="hero-sub"><span>Assets <b class="num">${money(T.assets)}</b></span><button class="link-btn hero-link" data-action="tab" data-tab="debts">Debts <b class="num neg">${money(-T.liabilities)}</b> ›</button></div>` : ''}
+    </section>`;
+}
+
+function categoryHTML(c, sub, color) {
+  const addLabel = /car|vehicle|auto|truck/i.test(c.name) ? 'car' : 'account';
+  const items = c.items.map((i) => itemHTML(c, i)).join('');
+  return `
+    <section class="card cat">
+      <header class="cat-head">
+        <span class="dot" style="background:${color}"></span>
+        <h2 class="cat-name">${esc(c.name)}</h2>
+        <span class="cat-total num">${money(sub)}</span>
+        <button class="icon-btn" data-action="cat-menu" data-id="${c.id}" aria-label="Edit category ${esc(c.name)}">${ICON.more}</button>
+      </header>
+      ${items ? `<ul class="items">${items}</ul>` : '<p class="empty-cat">Nothing here yet.</p>'}
+      <button class="add-row" data-action="add-item" data-cat="${c.id}">${ICON.plus} Add ${addLabel}</button>
+    </section>`;
+}
+
+function itemHTML(c, i) {
+  let dateHTML;
+  if (!i.updated) dateHTML = '<span class="item-date never">Tap to set value</span>';
+  else {
+    const stale = daysBetween(i.updated, todayStr()) > STALE_DAYS;
+    dateHTML = `<span class="item-date${stale ? ' stale' : ''}">Updated ${fmtDate(i.updated)} · ${relDays(i.updated)}</span>`;
+  }
+  return `<li><button class="item" data-action="edit-item" data-cat="${c.id}" data-id="${i.id}">
+      <span class="item-main"><span class="item-name">${esc(i.name)}</span>${dateHTML}</span>
+      <span class="item-value num">${money(i.value)}</span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button></li>`;
+}
+
+/* ---------- 8b. Bills tab ----------
+   Each bill has a due day of the month. "Paid" is tracked per month
+   (bill.paid holds 'YYYY-MM' keys), so everything resets to unpaid on the 1st.
+   Autopay bills count as paid automatically once their due date arrives. */
+const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const monthKey = () => todayStr().slice(0, 7);
+
+/** This month's due date for a bill (a 31st bill is due on the last day of short months). */
+function billDueDate(b) {
+  const now = new Date();
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return dateStr(new Date(now.getFullYear(), now.getMonth(), Math.min(b.dueDay, last)));
+}
+
+function billStatus(b) {
+  const today = todayStr(), due = billDueDate(b), days = daysBetween(today, due);
+  const manual = b.paid.includes(monthKey());
+  const auto = !manual && b.autopay && days <= 0;
+  if (manual) return { paid: true, days, label: 'Paid this month', cls: 'pos' };
+  if (auto) return { paid: true, auto: true, days, label: `Autopaid ${fmtDate(due)}`, cls: 'pos' };
+  if (days < 0) return { paid: false, days, label: `Overdue · was due ${fmtDate(due)}`, cls: 'neg' };
+  if (days === 0) return { paid: false, days, label: `Due today${b.autopay ? ' · autopay' : ''}`, cls: 'warn' };
+  if (days <= 5) return { paid: false, days, label: `Due in ${plural(days, 'day')}${b.autopay ? ' · autopay' : ''}`, cls: 'warn' };
+  return { paid: false, days, label: `Due the ${ordinal(b.dueDay)}${b.autopay ? ' · autopay' : ''}`, cls: '' };
+}
+
+function viewBills() {
+  const bills = [...state.bills].sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
+  const rows = bills.map((b) => ({ b, st: billStatus(b) }));
+  const total = round2(bills.reduce((s, b) => s + b.amount, 0));
+  const paid = round2(rows.filter((r) => r.st.paid).reduce((s, r) => s + r.b.amount, 0));
+  const left = round2(total - paid);
+  const pct = total ? Math.round((paid / total) * 100) : 0;
+  const monthName = new Date().toLocaleDateString('en-US', { month: 'long' });
+  const m2 = { whole: false };
+
+  const overdue = rows.filter((r) => !r.st.paid && r.st.days < 0);
+  const next = rows.filter((r) => !r.st.paid && r.st.days >= 0).sort((a, b) => a.st.days - b.st.days)[0];
+  let notice = '';
+  if (overdue.length) notice = `<div class="notice">⚠️ <b>${plural(overdue.length, 'bill')} overdue:</b> ${overdue.map((r) => esc(r.b.name)).join(', ')} (${money(overdue.reduce((s, r) => s + r.b.amount, 0), m2)})</div>`;
+  else if (next) notice = `<div class="notice">Next up: <b>${esc(next.b.name)}</b> ${money(next.b.amount, m2)} ${next.st.days === 0 ? 'due today' : `in ${plural(next.st.days, 'day')} (${fmtDate(billDueDate(next.b))})`}</div>`;
+  else if (bills.length) notice = `<div class="notice">✅ <b>All bills paid for ${monthName}.</b></div>`;
+
+  const list = rows.map(({ b, st }) => `
+    <li class="bill${st.paid ? ' is-paid' : ''}">
+      <button class="paid-btn" data-action="bill-toggle" data-id="${b.id}" aria-pressed="${st.paid}" aria-label="${st.paid ? 'Mark unpaid' : 'Mark paid'}: ${esc(b.name)}"><span class="ring">${st.paid ? '✓' : ''}</span></button>
+      <button class="bill-main" data-action="edit-bill" data-id="${b.id}">
+        <span class="item-main"><span class="item-name">${esc(b.name)}</span><span class="item-date ${st.cls}">${st.label}</span></span>
+        <span class="item-value num">${money(b.amount, m2)}</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+    </li>`).join('');
+
+  return `
+    <section class="card hero">
+      <div class="hero-label">Monthly bills</div>
+      <div class="hero-total num">${money(total, m2)}</div>
+      <div class="hero-change muted">${plural(bills.length, 'bill')} · ${money(total * 12, { whole: true })} / year</div>
+      ${bills.length ? `<div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <div class="hero-sub"><span>Paid in ${monthName} <b class="num pos">${money(paid, m2)}</b></span><span>Left <b class="num">${money(left, m2)}</b></span></div>` : ''}
+    </section>
+    ${notice}
+    ${bills.length
+      ? `<section class="card cat"><header class="cat-head"><h2 class="cat-name">This month</h2><span class="cat-total muted small">${pct}% paid</span></header><ul class="items">${list}</ul>
+          <button class="add-row" data-action="add-bill">${ICON.plus} Add bill</button></section>`
+      : `<div class="empty-state">No bills yet. Add rent, utilities, phone, insurance, subscriptions and so on.<br>Tick each one off as you pay it. The list resets on the 1st of every month.</div>
+         <button class="btn btn-block btn-primary" data-action="add-bill">${ICON.plus} Add your first bill</button>`}`;
+}
+
+/** Add / edit / delete a bill. */
+function openBillSheet(billId) {
+  const bill = billId ? state.bills.find((b) => b.id === billId) : null;
+  const isNew = !bill;
+  const b = bill || { name: '', amount: 0, dueDay: 1, autopay: false, notes: '' };
+  const days = Array.from({ length: 31 }, (_, i) => i + 1)
+    .map((d) => `<option value="${d}"${d === b.dueDay ? ' selected' : ''}>${ordinal(d)}${d === 31 ? ' / last day' : ''}</option>`).join('');
+  openSheet({
+    title: isNew ? 'Add bill' : b.name,
+    body: `
+      <form id="bill-form" novalidate autocomplete="off">
+        <label class="field"><span>Name</span><input class="input" id="b-name" value="${esc(b.name)}" placeholder="e.g. Rent, Electric, Netflix" maxlength="80"></label>
+        <label class="field"><span>Amount per month</span>
+          <div class="money-field big"><span>$</span><input class="input num big" id="b-amount" inputmode="decimal" enterkeyhint="done" value="${isNew ? '' : rawNum(b.amount)}" placeholder="0.00"></div></label>
+        <div class="row" style="margin-bottom:14px;align-items:flex-end">
+          <label class="field grow" style="margin:0"><span>Due day</span><select class="input" id="b-day">${days}</select></label>
+          <div class="field grow" style="margin:0"><span>Autopay</span>${segHTML('autopay', [['no', 'No'], ['yes', 'Yes']], b.autopay ? 'yes' : 'no')}</div>
+        </div>
+        <label class="field"><span>Notes</span><input class="input" id="b-notes" value="${esc(b.notes)}" maxlength="300" placeholder="Optional, e.g. paid from checking"></label>
+        <div class="field-error" id="b-err" hidden></div>
+        <p class="helptext">For bills that change each month, enter a typical amount. Autopay bills count as paid once their due date passes.</p>
+        <div class="sheet-actions">
+          ${isNew ? '' : '<button type="button" class="btn btn-danger" id="b-del">Delete</button>'}
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const nameEl = $('#b-name', sheet), amtEl = $('#b-amount', sheet), err = $('#b-err', sheet);
+      const fail = (m, el) => { err.textContent = m; err.hidden = false; flagInvalid(el); };
+      $('#bill-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = nameEl.value.trim();
+        if (!name) return fail('Please enter a name.', nameEl);
+        const amount = amtEl.value.trim() === '' ? 0 : parseMoney(amtEl.value);
+        if (!Number.isFinite(amount) || amount < 0 || amount > 1e9) return fail('Enter a positive number, like 89.99', amtEl);
+        const data = {
+          name, amount,
+          dueDay: Math.min(31, Math.max(1, parseInt($('#b-day', sheet).value, 10) || 1)),
+          autopay: $('.seg[data-group="autopay"]', sheet).dataset.value === 'yes',
+          notes: $('#b-notes', sheet).value.trim().slice(0, 300),
+        };
+        if (isNew) state.bills.push({ id: uid(), paid: [], ...data });
+        else Object.assign(bill, data);
+        save(); closeSheet(); render(); toast(isNew ? `Added ${name}` : 'Saved');
+      });
+      const del = $('#b-del', sheet);
+      if (del) del.addEventListener('click', async () => {
+        if (!(await confirmBox(`“${bill.name}” (${money(bill.amount, { whole: false })}/mo) will be removed.`, { title: 'Delete bill?', ok: 'Delete', danger: true }))) return;
+        state.bills = state.bills.filter((x) => x.id !== bill.id);
+        save(); closeSheet(); render(); toast('Bill deleted');
+      });
+      if (isNew) nameEl.focus(); else { amtEl.focus(); amtEl.select(); }
+    },
+  });
+}
+
+/* ---------- 8c. Debts tab ----------
+   One line per debt (credit card, car loan, student loan…). The total is
+   subtracted from net worth. APR and minimum payment are optional extras. */
+function viewDebts() {
+  const T = computeTotals();
+  const debts = state.debts;
+  const d = ui.debtDraft;
+  const minTotal = round2(debts.reduce((s, x) => s + (x.minPayment || 0), 0));
+  const withApr = debts.filter((x) => x.apr != null && x.balance > 0);
+  const aprBase = withApr.reduce((s, x) => s + x.balance, 0);
+  const avgApr = aprBase ? withApr.reduce((s, x) => s + x.apr * x.balance, 0) / aprBase : null;
+  const interest = round2(withApr.reduce((s, x) => s + (x.balance * x.apr) / 100 / 12, 0));
+  const m2 = { whole: false };
+  const stats = [
+    plural(debts.length, 'debt'),
+    minTotal ? `${money(minTotal, m2)}/mo minimums` : '',
+  ].filter(Boolean).join(' · ');
+
+  const rows = debts.map((x) => {
+    const meta = [
+      x.balance === 0 ? '<span class="pos">Paid off 🎉</span>' : '',
+      x.apr != null ? `${x.apr}% APR` : '',
+      x.minPayment ? `${money(x.minPayment, m2)} min` : '',
+    ].filter(Boolean);
+    const stale = x.updated && daysBetween(x.updated, todayStr()) > STALE_DAYS;
+    meta.push(x.updated ? `<span class="${stale ? 'warn' : ''}">Updated ${fmtDate(x.updated)}</span>` : '<span class="never">Tap to add details</span>');
+    return `<li><button class="item" data-action="edit-debt" data-id="${x.id}">
+        <span class="item-main"><span class="item-name">${esc(x.name)}</span><span class="item-date">${meta.join(' · ')}</span></span>
+        <span class="item-value num${x.balance ? ' neg' : ''}">${money(x.balance ? -x.balance : 0)}</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button></li>`;
+  }).join('');
+
+  return `
+    <section class="card hero">
+      <div class="hero-label">Total Debt</div>
+      <div class="hero-total num${T.liabilities ? ' neg' : ''}">${money(T.liabilities ? -T.liabilities : 0)}</div>
+      <div class="hero-change muted">${debts.length ? stats : 'Nothing owed. Nice!'}</div>
+      ${avgApr != null ? `<div class="hero-sub"><span>Avg APR <b class="num">${avgApr.toFixed(1)}%</b></span><span>Interest ≈ <b class="num neg">${money(interest, m2)}</b>/mo</span></div>` : ''}
+      <div class="hero-sub"><span>Net worth after debts</span><b class="num${T.net < 0 ? ' neg' : ''}">${money(T.net)}</b></div>
+    </section>
+
+    <section class="card cat">
+      <header class="cat-head"><h2 class="cat-name">Debts</h2><span class="cat-total muted small">Tap a line to edit</span></header>
+      ${rows ? `<ul class="items">${rows}</ul>` : '<p class="empty-cat">Add one line per debt: credit cards, car loan, student loans, mortgage…</p>'}
+      <form id="debt-add" class="debt-add" novalidate autocomplete="off">
+        <input class="input" name="name" value="${esc(d.name)}" placeholder="Debt name" maxlength="80" aria-label="Debt name" enterkeyhint="next">
+        <div class="money-field"><span>$</span><input class="input num" name="balance" value="${esc(d.balance)}" inputmode="decimal" placeholder="Balance" aria-label="Balance owed" enterkeyhint="done"></div>
+        <button class="btn btn-primary" type="submit" aria-label="Add debt">${ICON.plus}</button>
+      </form>
+    </section>
+    <p class="helptext" style="text-align:center">Debts are subtracted from your net worth automatically.</p>`;
+}
+
+/** Quick "add a line" for debts: just name + balance. Details can be added by tapping it. */
+function addDebtFromForm(form) {
+  const d = ui.debtDraft;
+  const name = d.name.trim();
+  const bal = d.balance.trim() === '' ? NaN : parseMoney(d.balance);
+  if (!name) { flagInvalid(form.elements.name); toast('Give the debt a name'); return; }
+  if (!Number.isFinite(bal) || bal < 0 || bal > 1e12) { flagInvalid(form.elements.balance); toast('Enter the balance owed, e.g. 4250'); return; }
+  state.debts.push({ id: uid(), name: name.slice(0, 80), balance: Math.abs(bal), apr: null, minPayment: null, updated: todayStr(), notes: '' });
+  ui.debtDraft = { name: '', balance: '' };
+  if (document.activeElement) document.activeElement.blur();
+  commit();
+  toast(`Added ${name}`);
+}
+
+/** Edit a debt: balance (auto-dates), APR, minimum payment, notes, delete. */
+function openDebtSheet(debtId) {
+  const debt = state.debts.find((x) => x.id === debtId);
+  if (!debt) return;
+  const orig = { ...debt };
+  openSheet({
+    title: debt.name,
+    body: `
+      <form id="debt-form" novalidate autocomplete="off">
+        <label class="field"><span>Name</span><input class="input" id="d-name" value="${esc(debt.name)}" maxlength="80"></label>
+        <label class="field"><span>Balance owed</span>
+          <div class="money-field big"><span>$</span><input class="input num big" id="d-bal" inputmode="decimal" enterkeyhint="done" value="${rawNum(debt.balance)}"></div></label>
+        <div class="preview num" id="d-preview"></div>
+        <div class="row" style="margin-bottom:14px">
+          <label class="field grow" style="margin:0"><span>APR % (optional)</span><input class="input num" id="d-apr" inputmode="decimal" value="${debt.apr ?? ''}" placeholder="e.g. 22.9"></label>
+          <label class="field grow" style="margin:0"><span>Min / month</span><div class="money-field"><span>$</span><input class="input num" id="d-min" inputmode="decimal" value="${debt.minPayment != null ? rawNum(debt.minPayment) : ''}" placeholder="optional"></div></label>
+        </div>
+        <label class="field"><span>Last updated</span>
+          <div class="row"><input class="input" type="date" id="d-date" value="${debt.updated || ''}"><button type="button" class="btn" id="d-today">Today</button></div></label>
+        <label class="field"><span>Notes</span><input class="input" id="d-notes" value="${esc(debt.notes)}" maxlength="300" placeholder="Optional, e.g. 0% promo ends June"></label>
+        <div class="field-error" id="d-err" hidden></div>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger" id="d-del">Delete</button>
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const balEl = $('#d-bal', sheet), dateEl = $('#d-date', sheet), err = $('#d-err', sheet), preview = $('#d-preview', sheet);
+      let dateTouched = false;
+      const fail = (m, el) => { err.textContent = m; err.hidden = false; flagInvalid(el); };
+      const optional = (el, max) => {           // '' → null, otherwise a valid positive number
+        const raw = el.value.trim().replace('%', '');
+        if (raw === '') return null;
+        const v = parseMoney(raw);
+        return Number.isFinite(v) && v >= 0 && v <= max ? v : NaN;
+      };
+      const update = () => {
+        const v = balEl.value.trim() === '' ? 0 : parseMoney(balEl.value);
+        if (!Number.isFinite(v) || v < 0) { preview.innerHTML = '<span class="neg">Enter a positive number</span>'; return; }
+        if (!dateTouched) dateEl.value = v !== orig.balance ? todayStr() : (orig.updated || '');
+        const net = computeTotals().net, next = round2(net + orig.balance - v), delta = round2(next - net);
+        preview.innerHTML = `Net worth <b>${money(net)}</b> → <b>${money(next)}</b>${delta ? ` <span class="${delta > 0 ? 'pos' : 'neg'}">(${money(delta, { sign: true })})</span>` : ''}`;
+      };
+      balEl.addEventListener('input', update);
+      dateEl.addEventListener('input', () => { dateTouched = true; });
+      $('#d-today', sheet).addEventListener('click', () => { dateEl.value = todayStr(); dateTouched = true; });
+      update();
+
+      $('#debt-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = $('#d-name', sheet), name = nameEl.value.trim();
+        if (!name) return fail('Please enter a name.', nameEl);
+        const bal = balEl.value.trim() === '' ? 0 : parseMoney(balEl.value);
+        if (!Number.isFinite(bal) || bal < 0 || bal > 1e12) return fail('Balance must be a positive number.', balEl);
+        const aprEl = $('#d-apr', sheet), minEl = $('#d-min', sheet);
+        const apr = optional(aprEl, 100), minPayment = optional(minEl, 1e9);
+        if (Number.isNaN(apr)) return fail('APR should be a percentage between 0 and 100.', aprEl);
+        if (Number.isNaN(minPayment)) return fail('Minimum payment must be a positive number.', minEl);
+        Object.assign(debt, {
+          name, balance: bal, apr, minPayment,
+          updated: isValidDateStr(dateEl.value) ? dateEl.value : orig.updated,
+          notes: $('#d-notes', sheet).value.trim().slice(0, 300),
+        });
+        closeSheet(); commit(); toast('Saved');
+      });
+      $('#d-del', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`“${debt.name}” (${money(debt.balance)}) will be removed. If you paid it off, you can set the balance to 0 and keep it as a reminder.`, { title: 'Delete debt?', ok: 'Delete', danger: true }))) return;
+        state.debts = state.debts.filter((x) => x.id !== debt.id);
+        closeSheet(); commit(); toast('Debt deleted');
+      });
+      balEl.focus(); balEl.select();
+    },
+  });
+}
+
+/* ---------- 8d. Goals tab ----------
+   A plain list: type a goal, tap +. Tick it off when achieved (it moves to
+   "Achieved" with the date). Tap a goal to edit, reorder or delete it. */
+function viewGoals() {
+  const active = state.goals.filter((g) => !g.done);
+  const achieved = state.goals.filter((g) => g.done).sort((a, b) => ((b.doneAt || '') < (a.doneAt || '') ? -1 : 1));
+  const row = (g) => `
+    <li class="bill${g.done ? ' is-paid' : ''}">
+      <button class="paid-btn" data-action="goal-toggle" data-id="${g.id}" aria-pressed="${g.done}" aria-label="${g.done ? 'Mark not achieved' : 'Mark achieved'}: ${esc(g.text)}"><span class="ring">${g.done ? '✓' : ''}</span></button>
+      <button class="bill-main" data-action="edit-goal" data-id="${g.id}">
+        <span class="item-main"><span class="goal-text">${esc(g.text)}</span>${g.done && g.doneAt ? `<span class="item-date pos">Achieved ${fmtDate(g.doneAt)}</span>` : ''}</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+    </li>`;
+  return `
+    <form id="goal-add" class="goal-add" novalidate autocomplete="off">
+      <input class="input" name="goal" value="${esc(ui.goalDraft)}" placeholder="Add a goal…" maxlength="300" enterkeyhint="done" aria-label="New goal">
+      <button class="btn btn-primary" type="submit" aria-label="Add goal">${ICON.plus}</button>
+    </form>
+    ${state.goals.length ? '' : '<div class="empty-state">No goals yet. Type one above and tap +.<br>Big or small: pay off the Visa, hit $100k net worth, 3 green weeks in a row…</div>'}
+    ${active.length ? `<section class="card cat">
+        <header class="cat-head"><h2 class="cat-name">My goals</h2><span class="cat-total muted small">${active.length} to go</span></header>
+        <ul class="items">${active.map(row).join('')}</ul></section>` : state.goals.length ? '<div class="notice">✅ <b>Every goal achieved.</b> Time to set a new one.</div>' : ''}
+    ${achieved.length ? `<section class="card cat">
+        <header class="cat-head"><h2 class="cat-name">Achieved</h2><span class="cat-total pos small">${achieved.length} 🎉</span></header>
+        <ul class="items">${achieved.map(row).join('')}</ul></section>` : ''}`;
+}
+
+function addGoalFromForm(form) {
+  const text = ui.goalDraft.trim();
+  if (!text) { flagInvalid(form.elements.goal); form.elements.goal.focus(); return; }
+  state.goals.push({ id: uid(), text: text.slice(0, 300), done: false, doneAt: null });
+  ui.goalDraft = '';
+  save(); render();
+  const input = $('#goal-add [name=goal]');
+  if (input) input.focus(); // ready for the next one
+}
+
+/** Edit text, move up/down, or delete a goal. */
+function openGoalSheet(goalId) {
+  const g = state.goals.find((x) => x.id === goalId);
+  if (!g) return;
+  openSheet({
+    title: 'Edit goal',
+    body: `
+      <form id="goal-form" novalidate autocomplete="off">
+        <label class="field"><span>Goal</span><textarea class="input" id="gl-text" maxlength="300" style="min-height:110px">${esc(g.text)}</textarea></label>
+        <div class="field-error" id="gl-err" hidden></div>
+        <div class="row" style="margin-bottom:6px">
+          <button type="button" class="btn grow" id="gl-up">${ICON.up} Move up</button>
+          <button type="button" class="btn grow" id="gl-down">${ICON.down} Move down</button>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger" id="gl-del">Delete</button>
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const textEl = $('#gl-text', sheet);
+      // Move among goals in the same list (active or achieved)
+      const move = (dir) => {
+        const peers = state.goals.filter((x) => x.done === g.done);
+        const other = peers[peers.indexOf(g) + dir];
+        if (!other) return;
+        const i = state.goals.indexOf(g), j = state.goals.indexOf(other);
+        [state.goals[i], state.goals[j]] = [state.goals[j], state.goals[i]];
+        save(); render();
+      };
+      $('#gl-up', sheet).addEventListener('click', () => move(-1));
+      $('#gl-down', sheet).addEventListener('click', () => move(1));
+      $('#goal-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = textEl.value.trim();
+        if (!text) { const er = $('#gl-err', sheet); er.textContent = 'Write something, or tap Delete.'; er.hidden = false; flagInvalid(textEl); return; }
+        g.text = text.slice(0, 300);
+        save(); closeSheet(); render(); toast('Saved');
+      });
+      $('#gl-del', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`“${g.text}”`, { title: 'Delete this goal?', ok: 'Delete', danger: true }))) return;
+        state.goals = state.goals.filter((x) => x.id !== g.id);
+        save(); closeSheet(); render(); toast('Goal deleted');
+      });
+    },
+  });
+}
+
+/* ---------- 8e. Strategy tab ---------- */
+function viewStrategy() {
+  const secs = state.strategy.map((s) => (ui.editingSection === s.id ? stratEditHTML(s) : stratViewHTML(s))).join('');
+  return `
+    <p class="intro muted">Your trading playbook. Tap <b>Edit</b> on a section to change it. It saves as you type. Checkboxes can be ticked right here.</p>
+    ${secs || '<div class="empty-state">No sections. Add one below.</div>'}
+    <button class="btn btn-block" data-action="strat-add">${ICON.plus} Add section</button>`;
+}
+
+function stratViewHTML(s) {
+  const hasChecked = /^\s*[-*+]\s+\[[xX]\]/m.test(s.body);
+  return `
+    <section class="card strat" data-sec="${s.id}">
+      <header class="strat-head"><h2>${esc(s.title)}</h2><button class="btn btn-sm" data-action="strat-edit" data-id="${s.id}">Edit</button></header>
+      <div class="md">${renderMarkdown(s.body)}</div>
+      <footer class="strat-foot"><span>${s.updated ? `Edited ${fmtDateTime(s.updated)}` : ''}</span>${hasChecked ? `<button class="link-btn" data-action="strat-reset" data-id="${s.id}">Reset checkboxes</button>` : ''}</footer>
+    </section>`;
+}
+
+function stratEditHTML(s) {
+  return `
+    <section class="card strat editing" data-sec="${s.id}">
+      <input class="input strat-title" data-id="${s.id}" value="${esc(s.title)}" maxlength="80" placeholder="Section title" aria-label="Section title">
+      <textarea class="input strat-body" data-id="${s.id}" placeholder="Write your rules…" aria-label="Section content">${esc(s.body)}</textarea>
+      <div class="md-hint">Formatting: <code># Heading</code> <code>- bullet</code> <code>- [ ] checkbox</code> <code>**bold**</code> <code>&gt; quote</code></div>
+      <div class="strat-tools">
+        <button class="icon-btn" data-action="strat-move" data-dir="-1" data-id="${s.id}" aria-label="Move section up">${ICON.up}</button>
+        <button class="icon-btn" data-action="strat-move" data-dir="1" data-id="${s.id}" aria-label="Move section down">${ICON.down}</button>
+        <button class="btn btn-sm btn-danger" data-action="strat-delete" data-id="${s.id}">Delete</button>
+        <span class="saved-ind" id="saved-ind">Saved</span>
+        <button class="btn btn-sm btn-primary" data-action="strat-done">Done</button>
+      </div>
+    </section>`;
+}
+
+function autosize(t) { t.style.height = 'auto'; t.style.height = Math.max(180, t.scrollHeight + 2) + 'px'; }
+
+/* ---------- 8f. Day Trades tab ---------- */
+function newDraft() { return { ticker: '', date: todayStr(), dir: 'long', sign: 'gain', amount: '', notes: '' }; }
+
+function viewTrades() {
+  const s = tradeStats();
+  const d = ui.tradeDraft || (ui.tradeDraft = newDraft());
+  const daily = dailyPnl();
+  const sign = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+  const stat = (label, o, sub) => `<div class="card stat"><div class="stat-label">${label}</div><div class="stat-value num ${sign(o.pnl)}">${money(o.pnl, { sign: true, whole: false })}</div><div class="stat-sub">${sub}</div></div>`;
+  const decided = s.all.wins + s.all.losses;
+  const winRate = decided ? Math.round((s.all.wins / decided) * 100) : 0;
+
+  // Chart: last 20 days that had trades
+  const days = [...daily.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-20).map(([date, pnl]) => ({ date, pnl }));
+  let chart = '';
+  if (days.length >= 2) {
+    const best = days.reduce((a, b) => (b.pnl > a.pnl ? b : a)), worst = days.reduce((a, b) => (b.pnl < a.pnl ? b : a));
+    chart = `<section class="card">
+      <div class="stat-label">Daily P&amp;L · last ${days.length} trading days</div>
+      ${barsSVG(days)}
+      <div class="chart-meta"><span>Best <b class="pos num">${money(best.pnl, { sign: true, whole: false })}</b></span><span>Worst <b class="${worst.pnl < 0 ? 'neg' : 'pos'} num">${money(worst.pnl, { sign: true, whole: false })}</b></span></div>
+    </section>`;
+  }
+
+  // Recent trades, newest first, grouped by day
+  const sorted = [...state.trades].sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1));
+  const shown = sorted.slice(0, ui.tradeLimit);
+  const groups = [];
+  for (const t of shown) {
+    const g = groups[groups.length - 1];
+    if (g && g.date === t.date) g.trades.push(t); else groups.push({ date: t.date, trades: [t] });
+  }
+  const today = todayStr();
+  const list = groups.map((g) => `
+    <section class="card day">
+      <div class="day-head"><span>${g.date === today ? 'Today · ' : g.date === addDays(today, -1) ? 'Yesterday · ' : ''}${fmtDate(g.date, { weekday: 'short', month: 'short', day: 'numeric', year: g.date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</span>
+        <b class="num ${sign(daily.get(g.date))}">${money(daily.get(g.date), { sign: true, whole: false })}</b></div>
+      <ul class="trades">${g.trades.map(tradeRowHTML).join('')}</ul>
+    </section>`).join('');
+
+  // Autocomplete suggestions from past trades
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].slice(0, 40);
+  const tickers = uniq(sorted.map((t) => t.ticker));
+  const setups = uniq(sorted.map((t) => t.notes).filter((n) => n.length <= 40));
+
+  return `
+    <section class="stats">
+      ${stat('Today', s.today, s.today.n ? plural(s.today.n, 'trade') : 'No trades yet')}
+      ${stat('This week', s.week, `Since ${fmtDate(startOfWeekStr(), { weekday: 'short', month: 'short', day: 'numeric' })}`)}
+      ${stat('This month', s.month, plural(s.month.n, 'trade'))}
+      ${stat('All time', s.all, s.all.n ? `${winRate}% win · ${plural(s.all.n, 'trade')}` : 'No trades yet')}
+    </section>
+
+    <form id="qa-form" class="card qa" novalidate autocomplete="off">
+      <div class="qa-title">Log a trade</div>
+      <div class="qa-row">
+        <input class="input ticker" name="ticker" value="${esc(d.ticker)}" placeholder="Ticker" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false" list="dl-tickers" aria-label="Ticker">
+        <input class="input" type="date" name="date" value="${esc(d.date)}" aria-label="Trade date">
+      </div>
+      <div class="qa-row">
+        ${segHTML('dir', [['long', 'Long'], ['short', 'Short']], d.dir, { toggle: true })}
+        ${segHTML('sign', [['gain', 'Gain', 'gain'], ['loss', 'Loss', 'loss']], d.sign)}
+      </div>
+      <input class="input" name="notes" value="${esc(d.notes)}" placeholder="Setup / notes (optional)" maxlength="500" list="dl-setups" aria-label="Setup or notes">
+      <div class="qa-row">
+        <div class="money-field"><span>$</span><input class="input num" name="amount" value="${esc(d.amount)}" inputmode="decimal" enterkeyhint="done" placeholder="Realized P&amp;L" aria-label="Realized P&L amount"></div>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </div>
+    </form>
+
+    ${chart}
+    ${list || '<div class="empty-state">No trades logged yet. Your first one takes about 5 seconds.</div>'}
+    ${sorted.length > shown.length ? `<button class="btn btn-block" data-action="more-trades">Show more (${sorted.length - shown.length} older)</button>` : ''}
+    <datalist id="dl-tickers">${tickers.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
+    <datalist id="dl-setups">${setups.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`;
+}
+
+function tradeRowHTML(t) {
+  const cls = t.pnl > 0 ? 'pos' : t.pnl < 0 ? 'neg' : '';
+  return `<li><button class="trade" data-action="edit-trade" data-id="${t.id}">
+      <span class="tk">${esc(t.ticker || '—')}</span>
+      <span class="trade-mid">${t.dir ? `<span class="dir ${t.dir}">${t.dir}</span>` : ''}${esc(t.notes)}</span>
+      <span class="trade-pnl num ${cls}">${money(t.pnl, { sign: true, whole: false })}</span>
+    </button></li>`;
+}
+
+/** Quick-add submit: validate, store, reset the form (keeping date, direction, gain/loss). */
+function addTradeFromForm(form) {
+  const d = ui.tradeDraft;
+  const amt = parseMoney(d.amount);
+  if (!Number.isFinite(amt)) {
+    flagInvalid(form.elements.amount);
+    toast(d.amount ? 'P&L must be a number, like 125.50' : 'Enter the P&L amount');
+    return;
+  }
+  if (Math.abs(amt) > 1e9) { flagInvalid(form.elements.amount); toast('That amount looks too large'); return; }
+  const negative = amt < 0 || d.sign === 'loss';
+  const trade = {
+    id: uid(), ts: Date.now(),
+    date: isValidDateStr(d.date) ? d.date : todayStr(),
+    ticker: cleanTicker(d.ticker),
+    dir: d.dir || '',
+    pnl: round2(Math.abs(amt) * (negative ? -1 : 1)),
+    notes: d.notes.trim().slice(0, 500),
+  };
+  state.trades.push(trade);
+  save();
+  Object.assign(d, { ticker: '', amount: '', notes: '', sign: negative ? 'loss' : 'gain' });
+  if (document.activeElement) document.activeElement.blur(); // hide keyboard to reveal totals
+  render();
+  toast(`Logged ${trade.ticker || 'trade'} ${money(trade.pnl, { sign: true, whole: false })}`);
+}
+
+/* =============================================================================
+   9. SHEETS (edit forms)
+   ========================================================================== */
+/** Add or edit an asset item. Shows a live "net worth after" preview. */
+function openItemSheet(catId, itemId) {
+  const cat = findCat(catId);
+  if (!cat) return;
+  const item = itemId ? cat.items.find((i) => i.id === itemId) : null;
+  const isNew = !item;
+  const orig = item ? { ...item } : { name: '', value: 0, updated: null };
+  const isCar = /car|vehicle|auto|truck/i.test(cat.name);
+  const placeholder = isCar ? 'e.g. 2019 Honda Civic' : 'e.g. High-yield savings';
+  const catOptions = state.categories.map((c) => `<option value="${c.id}"${c.id === cat.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+
+  openSheet({
+    title: isNew ? `Add to ${cat.name}` : item.name,
+    body: `
+      <form id="item-form" novalidate autocomplete="off">
+        <label class="field"><span>Name</span>
+          <input class="input" id="f-name" value="${esc(orig.name)}" placeholder="${placeholder}" maxlength="80"></label>
+        <label class="field"><span>${isCar ? 'Approximate value' : 'Current value'}</span>
+          <div class="money-field big"><span>$</span><input class="input num big" id="f-value" inputmode="decimal" enterkeyhint="done" value="${isNew || !orig.updated && !orig.value ? '' : rawNum(orig.value)}" placeholder="0.00"></div></label>
+        <div class="field-error" id="f-err" hidden></div>
+        <div class="preview num" id="f-preview"></div>
+        <label class="field"><span>Last updated</span>
+          <div class="row"><input class="input" type="date" id="f-date" value="${orig.updated || ''}"><button type="button" class="btn" id="f-today">Today</button></div></label>
+        ${state.categories.length > 1 ? `<label class="field"><span>Category</span><select class="input" id="f-cat">${catOptions}</select></label>` : ''}
+        <div class="sheet-actions">
+          ${isNew ? '' : '<button type="button" class="btn btn-danger" id="f-del">Delete</button>'}
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const form = $('#item-form', sheet), nameEl = $('#f-name', sheet), valEl = $('#f-value', sheet);
+      const dateEl = $('#f-date', sheet), catEl = $('#f-cat', sheet), err = $('#f-err', sheet), preview = $('#f-preview', sheet);
+      let dateTouched = false;
+      const showErr = (msg, el) => { err.textContent = msg; err.hidden = !msg; if (msg) flagInvalid(el); };
+
+      // Live preview: what net worth becomes if this is saved
+      const update = () => {
+        const raw = valEl.value.trim();
+        const v = raw === '' ? 0 : parseMoney(raw);
+        if (!Number.isFinite(v) || v < 0) { preview.innerHTML = '<span class="neg">Enter a positive number</span>'; return; }
+        // Value changed → "last updated" becomes today (unless the user set a date by hand)
+        if (!dateTouched) dateEl.value = v !== orig.value || isNew ? todayStr() : (orig.updated || '');
+        const net = computeTotals().net;
+        const next = round2(net - (isNew ? 0 : orig.value) + v);
+        const delta = round2(next - net);
+        preview.innerHTML = `Net worth <b>${money(net)}</b> → <b>${money(next)}</b>${delta ? ` <span class="${delta > 0 ? 'pos' : 'neg'}">(${money(delta, { sign: true })})</span>` : ''}`;
+        showErr('');
+      };
+      valEl.addEventListener('input', update);
+      dateEl.addEventListener('input', () => { dateTouched = true; });
+      $('#f-today', sheet).addEventListener('click', () => { dateEl.value = todayStr(); dateTouched = true; });
+      update();
+      if (!isNew && !valEl.value) dateEl.value = orig.updated || '';
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = nameEl.value.trim();
+        if (!name) return showErr('Please enter a name.', nameEl);
+        const raw = valEl.value.trim();
+        const v = raw === '' ? 0 : parseMoney(raw);
+        if (!Number.isFinite(v)) return showErr('Numbers only, e.g. 12500 or 12,500.50', valEl);
+        if (v < 0) return showErr('Use a positive number. Debts go in the Debts tab.', valEl);
+        if (v > 1e12) return showErr('That value looks too large.', valEl);
+        const updated = isValidDateStr(dateEl.value) ? dateEl.value : (isNew ? todayStr() : orig.updated);
+        const target = catEl ? findCat(catEl.value) || cat : cat;
+
+        if (isNew) target.items.push({ id: uid(), name, value: v, updated });
+        else {
+          Object.assign(item, { name, value: v, updated });
+          if (target !== cat) { cat.items.splice(cat.items.indexOf(item), 1); target.items.push(item); }
+        }
+        closeSheet();
+        commit();
+        toast(isNew ? `Added ${name}` : 'Saved');
+      });
+
+      const del = $('#f-del', sheet);
+      if (del) del.addEventListener('click', async () => {
+        if (!(await confirmBox(`Delete “${item.name}” (${money(item.value)})? This can't be undone.`, { title: 'Delete item?', ok: 'Delete', danger: true }))) return;
+        cat.items.splice(cat.items.indexOf(item), 1);
+        closeSheet();
+        commit();
+        toast('Deleted');
+      });
+
+      // Focus the field you most likely want. This runs inside the tap, so iOS opens the keyboard.
+      if (isNew) nameEl.focus(); else { valEl.focus(); valEl.select(); }
+    },
+  });
+}
+
+/** Add or edit an asset category (name, order, delete). */
+function openCategorySheet(catId) {
+  const cat = catId ? findCat(catId) : null;
+  const isNew = !cat;
+  const idx = isNew ? -1 : state.categories.indexOf(cat);
+  openSheet({
+    title: isNew ? 'New category' : 'Edit category',
+    body: `
+      <form id="cat-form" novalidate autocomplete="off">
+        <label class="field"><span>Name</span><input class="input" id="c-name" value="${esc(cat ? cat.name : '')}" placeholder="e.g. Real Estate, HSA, Collectibles" maxlength="60"></label>
+        <div class="field-error" id="c-err" hidden></div>
+        ${isNew ? '' : `<div class="row" style="margin-bottom:6px">
+          <button type="button" class="btn grow" id="c-up"${idx === 0 ? ' disabled' : ''}>${ICON.up} Move up</button>
+          <button type="button" class="btn grow" id="c-down"${idx === state.categories.length - 1 ? ' disabled' : ''}>${ICON.down} Move down</button></div>`}
+        <div class="sheet-actions">
+          ${isNew ? '' : '<button type="button" class="btn btn-danger" id="c-del">Delete</button>'}
+          <button type="submit" class="btn btn-primary grow">${isNew ? 'Add category' : 'Save'}</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const nameEl = $('#c-name', sheet);
+      $('#cat-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = nameEl.value.trim();
+        if (!name) { const er = $('#c-err', sheet); er.textContent = 'Please enter a name.'; er.hidden = false; flagInvalid(nameEl); return; }
+        if (isNew) state.categories.push({ id: uid(), name, items: [] });
+        else cat.name = name;
+        closeSheet(); commit();
+      });
+      const move = (dir) => {
+        const i = state.categories.indexOf(cat), j = i + dir;
+        if (j < 0 || j >= state.categories.length) return;
+        [state.categories[i], state.categories[j]] = [state.categories[j], state.categories[i]];
+        closeSheet(); commit();
+      };
+      if (!isNew) {
+        $('#c-up', sheet).addEventListener('click', () => move(-1));
+        $('#c-down', sheet).addEventListener('click', () => move(1));
+        $('#c-del', sheet).addEventListener('click', async () => {
+          const n = cat.items.length;
+          const msg = n ? `“${cat.name}” and its ${plural(n, 'item')} (${money(catSubtotal(cat))}) will be removed.` : `Remove “${cat.name}”?`;
+          if (!(await confirmBox(msg, { title: 'Delete category?', ok: 'Delete', danger: true }))) return;
+          state.categories.splice(state.categories.indexOf(cat), 1);
+          closeSheet(); commit(); toast('Category deleted');
+        });
+      }
+      if (isNew) nameEl.focus();
+    },
+  });
+}
+
+/** Edit or delete an existing trade. */
+function openTradeSheet(tradeId) {
+  const t = state.trades.find((x) => x.id === tradeId);
+  if (!t) return;
+  openSheet({
+    title: 'Edit trade',
+    body: `
+      <form id="trade-form" novalidate autocomplete="off">
+        <div class="row" style="margin-bottom:14px">
+          <input class="input ticker" id="t-ticker" value="${esc(t.ticker)}" placeholder="Ticker" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase;font-weight:700" aria-label="Ticker">
+          <input class="input" type="date" id="t-date" value="${t.date}" aria-label="Date">
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          ${segHTML('dir', [['long', 'Long'], ['short', 'Short']], t.dir, { toggle: true })}
+          ${segHTML('sign', [['gain', 'Gain', 'gain'], ['loss', 'Loss', 'loss']], t.pnl < 0 ? 'loss' : 'gain')}
+        </div>
+        <label class="field"><span>Realized P&amp;L</span>
+          <div class="money-field big"><span>$</span><input class="input num big" id="t-amount" inputmode="decimal" value="${rawNum(Math.abs(t.pnl))}"></div></label>
+        <label class="field"><span>Setup / notes</span><input class="input" id="t-notes" value="${esc(t.notes)}" maxlength="500" placeholder="Optional"></label>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger" id="t-del">Delete</button>
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      $('#trade-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amtEl = $('#t-amount', sheet);
+        const amt = parseMoney(amtEl.value);
+        if (!Number.isFinite(amt) || Math.abs(amt) > 1e9) { flagInvalid(amtEl); toast('P&L must be a number'); return; }
+        const negative = amt < 0 || $('.seg[data-group="sign"]', sheet).dataset.value === 'loss';
+        const date = $('#t-date', sheet).value;
+        Object.assign(t, {
+          ticker: cleanTicker($('#t-ticker', sheet).value),
+          date: isValidDateStr(date) ? date : t.date,
+          dir: $('.seg[data-group="dir"]', sheet).dataset.value || '',
+          pnl: round2(Math.abs(amt) * (negative ? -1 : 1)),
+          notes: $('#t-notes', sheet).value.trim().slice(0, 500),
+        });
+        save(); closeSheet(); render(); toast('Trade updated');
+      });
+      $('#t-del', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`${t.ticker || 'Trade'} ${money(t.pnl, { sign: true, whole: false })} on ${fmtDate(t.date)}`, { title: 'Delete this trade?', ok: 'Delete', danger: true }))) return;
+        state.trades = state.trades.filter((x) => x.id !== t.id);
+        save(); closeSheet(); render(); toast('Trade deleted');
+      });
+    },
+  });
+}
+
+/* =============================================================================
+   10. SETTINGS, BACKUP (export / import), ERASE
+   ========================================================================== */
+function openSettings() {
+  const st = state.settings;
+  const bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size;
+  const offline = navigator.serviceWorker && navigator.serviceWorker.controller;
+  const backupAge = st.lastBackup ? daysBetween(st.lastBackup, todayStr()) : null;
+  openSheet({
+    title: 'Settings',
+    body: `
+      <div class="section-title">Appearance</div>
+      <div class="setting-row"><span>Theme</span>${segHTML('theme', [['dark', 'Dark'], ['light', 'Light']], st.theme)}</div>
+      <div class="setting-row"><span>Net-worth numbers</span>${segHTML('money', [['cents', '$1,234.56'], ['whole', '$1,235']], st.wholeDollars ? 'whole' : 'cents')}</div>
+
+      <div class="section-title">Cloud backup (protects against a lost or new phone)</div>
+      ${cloud ? `
+        <div class="cloud-box">
+          <div class="cloud-head">☁️ <b>On</b>${cloud.login ? ` · GitHub: ${esc(cloud.login)}` : ''}</div>
+          <div class="cloud-status" id="cloud-status">${cloudStatusHTML()}</div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn grow" id="s-push">Back up now</button>
+          <button type="button" class="btn grow" id="s-pull">Restore…</button>
+        </div>
+        <button type="button" class="link-btn" id="s-disconnect">Turn off on this device</button>`
+      : `
+        <button type="button" class="btn btn-block btn-primary" id="s-cloud">Set up automatic cloud backup</button>
+        <p class="helptext">Encrypted, free (uses your own GitHub account), backs up after every change, and keeps every version.</p>`}
+
+      <div class="section-title">Undo mistakes</div>
+      <button type="button" class="btn btn-block" id="s-snaps">Restore points…</button>
+      <p class="helptext">A copy is saved on this device every day and before any import, erase or restore.</p>
+
+      <div class="section-title">Backup file</div>
+      <div class="row">
+        <button type="button" class="btn grow" id="s-export">Export file</button>
+        <button type="button" class="btn grow" id="s-import">Import file…</button>
+        <input type="file" id="s-file" accept="application/json,.json" hidden>
+      </div>
+      <p class="helptext">Last export: <b class="${!cloud && (backupAge == null || backupAge > 30) ? 'neg' : ''}">${st.lastBackup ? `${fmtDate(st.lastBackup)} (${relDays(st.lastBackup)})` : 'never'}</b>.
+        A readable JSON copy for Files, iCloud Drive or email. Also the way to move data without cloud backup.</p>
+
+      <div class="section-title">Share</div>
+      <button type="button" class="btn btn-block" id="s-share">Share this app with a friend</button>
+      <p class="helptext">Sends the link only. Your data never leaves your phone. Your friend's copy starts empty and keeps its own data on their phone.</p>
+
+      <div class="section-title">Privacy lock</div>
+      ${st.pinHash
+        ? `<div class="row"><button type="button" class="btn grow" id="s-pin">Change PIN</button><button type="button" class="btn btn-danger grow" id="s-pin-off">Remove PIN</button></div>`
+        : `<button type="button" class="btn btn-block" id="s-pin">Set a PIN</button>`}
+      <p class="helptext">Asks for a PIN when the app opens or after a minute in the background. It's a privacy screen. It doesn't encrypt your data.</p>
+
+      <div class="section-title">Danger zone</div>
+      <button type="button" class="btn btn-block btn-danger" id="s-erase">Erase all data on this device</button>
+
+      <p class="helptext" style="margin-top:22px;text-align:center">
+        v${APP_VERSION} · ${(bytes / 1024).toFixed(1)} KB stored · ${plural(state.trades.length, 'trade')}<br>
+        <span id="persist-status"></span><br>
+        ${offline ? '✓ Ready to work offline' : location.protocol === 'file:' ? 'Opened as a local file, so offline install needs hosting (see instructions)' : 'Offline mode activates after the next reload'}
+      </p>`,
+    onMount(sheet) {
+      $('#s-export', sheet).addEventListener('click', exportData);
+      const file = $('#s-file', sheet);
+      $('#s-import', sheet).addEventListener('click', () => file.click());
+      file.addEventListener('change', () => importData(file));
+      $('#s-pin', sheet).addEventListener('click', openPinSheet);
+      const off = $('#s-pin-off', sheet);
+      if (off) off.addEventListener('click', async () => {
+        if (!(await confirmBox('The app will open without a PIN.', { title: 'Remove PIN?', ok: 'Remove' }))) return;
+        Object.assign(state.settings, { pinHash: null, pinSalt: null, pinLength: 0 });
+        save(); render(); openSettings(); toast('PIN removed');
+      });
+      $('#s-erase', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`Deletes every asset, debt, history point, bill, goal, strategy note and trade on this device. A restore point is saved first, so you can undo this from Settings.${cloud ? ' Your cloud backup is not touched.' : ''}`, { title: 'Erase everything?', ok: 'Erase all', danger: true }))) return;
+        await snapshotNow('Before erase');
+        if (cloud) { cloud.hold = true; saveCloud(); } // never auto-upload the empty app over a good backup
+        replaceState(defaultState());
+        toast('All data erased. Undo from Settings → Restore points.', { duration: 4000 });
+      });
+
+      // Backup & safety
+      $('#s-snaps', sheet).addEventListener('click', openRestorePoints);
+      $('#s-share', sheet).addEventListener('click', shareApp);
+      if (cloud) {
+        $('#s-push', sheet).addEventListener('click', async (e) => {
+          const b = e.currentTarget; b.disabled = true;
+          try { await cloudPush(); toast('Backed up ✓'); } catch (err) { toast(err.message, { duration: 4000 }); }
+          b.disabled = false;
+        });
+        $('#s-pull', sheet).addEventListener('click', openCloudRestore);
+        $('#s-disconnect', sheet).addEventListener('click', async () => {
+          if (!(await confirmBox('This device will stop backing up. The backups already in your GitHub account are kept, and you can reconnect any time.', { title: 'Turn off cloud backup?', ok: 'Turn off' }))) return;
+          cloud = null; saveCloud(); clearTimeout(cloudTimer);
+          closeSheet(); render(); toast('Cloud backup turned off on this device');
+        });
+      } else {
+        $('#s-cloud', sheet).addEventListener('click', openCloudSetup);
+      }
+      if (navigator.storage && navigator.storage.persisted) {
+        navigator.storage.persisted().then((p) => { const el = $('#persist-status'); if (el) el.textContent = p ? '✓ Storage protected from automatic clean-up' : ''; }).catch(() => {});
+      }
+    },
+  });
+}
+
+/** Export: iPhone opens the Share sheet (Save to Files / AirDrop); desktop downloads a file. */
+async function exportData() {
+  const payload = { app: APP_ID, appVersion: APP_VERSION, exportedAt: new Date().toISOString(), ...state };
+  const json = JSON.stringify(payload, null, 2);
+  const filename = `networth-backup-${todayStr()}.json`;
+  const markDone = () => { state.settings.lastBackup = todayStr(); save(); toast('Backup exported'); };
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try {
+    const file = new File([json], filename, { type: 'application/json' });
+    if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Net worth backup' });
+      markDone();
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // user closed the share sheet
+    console.warn('Share failed, falling back to download', e);
+  }
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  markDone();
+}
+
+/** Import: validate the file, confirm, keep a safety copy of current data, then replace. */
+async function importData(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('File too large');
+    const parsed = JSON.parse(await f.text());
+    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals))) throw new Error('Missing data');
+    const next = normalizeState(parsed);
+    const items = next.categories.reduce((n, c) => n + c.items.length, 0);
+    const when = parsed.exportedAt && !isNaN(new Date(parsed.exportedAt)) ? ` from ${fmtDateTime(parsed.exportedAt)}` : '';
+    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goals.length, 'goal')}, ${plural(next.trades.length, 'trade')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
+    if (!ok) return;
+    await snapshotNow('Before import');
+    if (cloud) cloud.hold = false;
+    replaceState(next);
+    toast('Backup restored');
+    if (state.settings.pinHash) showLock();
+  } catch (e) {
+    console.warn('Import rejected:', e.message);
+    toast('That file isn\'t a valid backup from this app.', { duration: 4000 });
+  }
+}
+
+/** True when the app holds no real user data (fresh install or just erased). */
+function isEmptyState(s = state) {
+  return !s.categories.some((c) => c.items.some((i) => i.value > 0))
+    && !s.debts.length && !s.bills.length && !s.trades.length && !s.goals.length
+    && !s.strategy.some((x) => x.updated);
+}
+
+/** Swap in a whole new data set (import / restore) and refresh everything. */
+function replaceState(next) {
+  state = next;
+  ui.editingSection = null; ui.tradeDraft = null;
+  save(); closeSheet(); applyTheme(); render();
+}
+
+function timeAgo(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return '';
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hr ago`;
+  return relDays(dateStr(new Date(iso)));
+}
+
+/* =============================================================================
+   10b. RESTORE POINTS: automatic copies of your data, kept on this device
+   -----------------------------------------------------------------------------
+   Stored in IndexedDB (separate from the main localStorage copy). A copy is
+   saved once a day and before any risky action (import, erase, restore).
+   This guards against mistakes. It does NOT protect against losing the phone
+   or deleting the app; cloud backup (10c) covers that.
+   ========================================================================== */
+const SNAP_DB = 'nwt-restore-points';
+const SNAP_KEEP = 40;
+let snapDbPromise = null;
+
+function snapDB() {
+  if (!window.indexedDB) return Promise.reject(new Error('IndexedDB unavailable'));
+  if (!snapDbPromise) {
+    snapDbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(SNAP_DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('snaps', { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { snapDbPromise = null; reject(req.error); };
+    });
+  }
+  return snapDbPromise;
+}
+async function snapTx(mode, fn) {
+  const db = await snapDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('snaps', mode);
+    const req = fn(tx.objectStore('snaps'));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function snapList() { return ((await snapTx('readonly', (s) => s.getAll())) || []).sort((a, b) => b.id - a.id); }
+async function snapClearAll() { try { await snapTx('readwrite', (s) => s.clear()); } catch (_) { /* ignore */ } }
+
+/** Save a restore point of the current data (skipped if empty or unchanged). */
+async function snapshotNow(reason) {
+  try {
+    if (isEmptyState()) return;
+    const data = JSON.stringify(state);
+    const list = await snapList();
+    if (list[0] && list[0].data === data) return;
+    await snapTx('readwrite', (s) => s.put({
+      id: Date.now(), at: new Date().toISOString(), day: todayStr(), reason,
+      net: computeTotals().net, trades: state.trades.length, data,
+    }));
+    const extra = list.slice(SNAP_KEEP - 1);
+    if (extra.length) await snapTx('readwrite', (s) => { extra.forEach((x) => s.delete(x.id)); });
+  } catch (e) { console.warn('Restore point not saved:', e); }
+}
+
+/** One automatic restore point per day (the state as of the first launch that day). */
+async function snapshotDaily() {
+  try {
+    const list = await snapList();
+    if (!list.some((x) => x.day === todayStr() && x.reason === 'Daily')) await snapshotNow('Daily');
+  } catch (_) { /* ignore */ }
+}
+
+async function openRestorePoints() {
+  let list = [];
+  try { list = await snapList(); } catch (_) { /* unavailable */ }
+  openSheet({
+    title: 'Restore points',
+    body: `
+      <p class="helptext" style="margin:0 0 12px">The app saves a copy of your data on this device every day and before any import, erase or restore. Tap one to go back to it. Your current data is saved as a restore point first, so this can be undone too.</p>
+      ${list.length ? `<ul class="items">${list.map((x) => `
+        <li><button class="item" data-snap="${x.id}">
+          <span class="item-main"><span class="item-name">${fmtDateTime(x.at)}</span><span class="item-date">${esc(x.reason)} · net worth ${money(x.net)} · ${plural(x.trades, 'trade')}</span></span>
+          <span class="chev">›</span></button></li>`).join('')}</ul>`
+      : '<div class="empty-state">No restore points yet. The first one is saved automatically once you have data.</div>'}`,
+    onMount(sheet) {
+      $$('[data-snap]', sheet).forEach((b) => b.addEventListener('click', async () => {
+        const snap = list.find((x) => String(x.id) === b.dataset.snap);
+        if (!snap) return;
+        if (!(await confirmBox(`Go back to your data from ${fmtDateTime(snap.at)}? Your current data is saved as a restore point first.`, { title: 'Restore this point?', ok: 'Restore' }))) return;
+        try {
+          const next = normalizeState(JSON.parse(snap.data));
+          // The PIN is a device preference: keep the current one
+          ['pinHash', 'pinSalt', 'pinLength'].forEach((k) => { next.settings[k] = state.settings[k]; });
+          await snapshotNow('Before restore');
+          replaceState(next);
+          toast('Restored');
+        } catch (e) { console.warn(e); toast('That restore point could not be read.'); }
+      }));
+    },
+  });
+}
+
+/* =============================================================================
+   10c. CLOUD BACKUP: encrypted, automatic, to a private GitHub Gist
+   -----------------------------------------------------------------------------
+   Why GitHub Gist: it's free and permanent, keeps every version (history),
+   accepts requests straight from the browser, and needs no server of our own.
+   Each person uses their OWN GitHub account and token, so nothing is shared.
+
+   Privacy: data is encrypted on the phone with AES-256-GCM, using a key
+   derived from the user's passphrase (PBKDF2-SHA256, 310k rounds) before it
+   is uploaded. GitHub only ever stores ciphertext.
+
+   Settings live in their own localStorage key (never in exported files):
+     { token, login, pass, salt, gistId, lastPush, lastHash, lastError, pending, hold }
+   `hold` pauses automatic uploads after an erase, so an empty app can never
+   silently overwrite a good cloud backup.
+   ========================================================================== */
+const CLOUD_KEY = 'nwt.cloud.v1';
+const GIST_FILE = 'networth-tracker-backup.json';
+const GIST_DESC = 'Net Worth Tracker: encrypted backup (managed by the app, do not edit)';
+const PBKDF2_ITER = 310000;
+const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=Net%20Worth%20app%20backup';
+
+let cloud = (() => { try { const c = JSON.parse(localStorage.getItem(CLOUD_KEY)); return c && c.token ? c : null; } catch (_) { return null; } })();
+let cloudTimer = null, cloudBusy = false;
+function saveCloud() {
+  try { if (cloud) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); else localStorage.removeItem(CLOUD_KEY); } catch (_) { /* ignore */ }
+}
+
+/* ---- encryption helpers ---- */
+const te = new TextEncoder(), td = new TextDecoder();
+function toB64(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromB64 = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+const newSalt = () => toB64(crypto.getRandomValues(new Uint8Array(16)));
+const keyCache = new Map();
+async function deriveKey(pass, saltB64, iterations) {
+  const cacheKey = `${saltB64}|${iterations}|${cyrb53(pass)}`;
+  if (keyCache.has(cacheKey)) return keyCache.get(cacheKey);
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(saltB64), iterations, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  keyCache.set(cacheKey, key);
+  return key;
+}
+async function encryptState(st, pass, saltB64) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pass, saltB64, PBKDF2_ITER);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(st)));
+  return JSON.stringify({
+    app: APP_ID, format: 1,
+    note: 'Encrypted backup of the Net Worth app. Restore it in the app: Settings > Cloud backup.',
+    savedAt: new Date().toISOString(),
+    kdf: { name: 'PBKDF2-SHA256', iterations: PBKDF2_ITER, salt: saltB64 },
+    cipher: { name: 'AES-GCM', iv: toB64(iv) },
+    data: toB64(ct),
+  });
+}
+/** Returns { savedAt, salt, state } or throws CloudError('bad-pass' | 'not-backup'). */
+async function decryptBackup(text, pass) {
+  let env;
+  try { env = JSON.parse(text); } catch (_) { throw new CloudError('The cloud file is not a backup from this app.', 'not-backup'); }
+  if (!env || env.app !== APP_ID || !env.data || !env.kdf || !env.cipher) throw new CloudError('The cloud file is not a backup from this app.', 'not-backup');
+  const key = await deriveKey(pass, env.kdf.salt, env.kdf.iterations);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(env.cipher.iv) }, key, fromB64(env.data)); }
+  catch (_) { throw new CloudError('Wrong passphrase for this backup.', 'bad-pass'); }
+  return { savedAt: env.savedAt, salt: env.kdf.salt, state: normalizeState(JSON.parse(td.decode(plain))) };
+}
+
+/* ---- GitHub API ---- */
+class CloudError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+async function gh(path, { method = 'GET', body, token = cloud && cloud.token } = {}) {
+  let r;
+  try {
+    r = await fetch(`https://api.github.com${path}`, {
+      method, cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (_) { throw new CloudError('No internet connection.', 'offline'); }
+  if (r.status === 401) throw new CloudError('GitHub rejected the token. It may have expired or been deleted. Reconnect with a new token.', 'auth');
+  if (r.status === 404) throw new CloudError('Backup not found on GitHub.', 'notfound');
+  if (r.status === 403 || r.status === 422) throw new CloudError('GitHub refused the request. Make sure the token has the “gist” permission.', 'forbidden');
+  if (!r.ok) throw new CloudError(`GitHub error (${r.status}). Will retry later.`, 'http');
+  return r.status === 204 ? null : r.json();
+}
+async function findBackupGist(token) {
+  for (let page = 1; page <= 10; page++) {
+    const list = await gh(`/gists?per_page=100&page=${page}`, { token });
+    const hit = list.find((g) => g.files && g.files[GIST_FILE]);
+    if (hit) return hit.id;
+    if (list.length < 100) break;
+  }
+  return null;
+}
+async function readGistFile(gistId, version, token) {
+  const g = await gh(`/gists/${gistId}${version ? `/${version}` : ''}`, { token });
+  const f = g.files && g.files[GIST_FILE];
+  if (!f) throw new CloudError('Backup file missing from the gist.', 'notfound');
+  if (f.truncated && f.raw_url) return (await fetch(f.raw_url)).text();
+  return f.content;
+}
+
+/** Queue an automatic upload a few seconds after the last change. */
+function cloudSchedule() {
+  if (!cloud || cloud.hold) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudPush({ auto: true }), 4000);
+}
+
+/** Encrypt the current data and upload it. auto=true never throws. */
+async function cloudPush({ auto = false } = {}) {
+  if (!cloud) return false;
+  clearTimeout(cloudTimer); cloudTimer = null;
+  const json = JSON.stringify(state), hash = cyrb53(json);
+  if (auto) {
+    if (cloud.hold || hash === cloud.lastHash) return true;
+    if (isEmptyState() && cloud.lastPush) { cloud.hold = true; saveCloud(); updateCloudUI(); return false; }
+  }
+  if (cloudBusy) { if (auto) cloudSchedule(); return false; }
+  cloudBusy = true; updateCloudUI();
+  try {
+    const content = await encryptState(state, cloud.pass, cloud.salt);
+    const files = { [GIST_FILE]: { content } };
+    try {
+      if (!cloud.gistId) throw new CloudError('', 'notfound');
+      await gh(`/gists/${cloud.gistId}`, { method: 'PATCH', body: { files } });
+    } catch (e) {
+      if (e.code !== 'notfound') throw e;
+      // First upload (or the gist was deleted on GitHub): create a new secret gist
+      const g = await gh('/gists', { method: 'POST', body: { description: GIST_DESC, public: false, files } });
+      cloud.gistId = g.id;
+    }
+    Object.assign(cloud, { lastPush: new Date().toISOString(), lastHash: hash, lastError: null, pending: false, hold: false });
+    return true;
+  } catch (e) {
+    cloud.pending = true;
+    if (e.code !== 'offline') cloud.lastError = e.message; // offline is normal; just retry later
+    if (!auto) throw e;
+    return false;
+  } finally {
+    cloudBusy = false; saveCloud(); updateCloudUI();
+  }
+}
+
+/** Status line inside Settings (updates live while it's open). */
+function cloudStatusHTML() {
+  if (!cloud) return '';
+  if (cloudBusy) return 'Backing up…';
+  if (cloud.hold) return '<span class="warn">Paused because this device\'s data was erased. Restore from the cloud, or tap “Back up now” to replace the cloud copy.</span>';
+  if (cloud.lastError) return `<span class="neg">⚠️ ${esc(cloud.lastError)}</span>`;
+  if (cloud.pending) return '<span class="warn">Waiting for a connection to upload the latest changes.</span>';
+  return cloud.lastPush ? `<span class="pos">✓</span> Backed up ${timeAgo(cloud.lastPush)}` : 'Not backed up yet';
+}
+function updateCloudUI() {
+  const el = $('#cloud-status');
+  if (el) el.innerHTML = cloudStatusHTML();
+}
+
+/** Connect this device: verify token → find an existing backup → restore or upload. */
+function openCloudSetup() {
+  if (!window.crypto || !crypto.subtle) { toast('Cloud backup needs the app opened from its https:// address (not as a file).', { duration: 5000 }); return; }
+  openSheet({
+    title: 'Automatic cloud backup',
+    body: `
+      <form id="cloud-form" novalidate autocomplete="off">
+        <p class="helptext" style="margin:0 0 14px">Your data is encrypted on this phone and saved to a private Gist in <b>your own free GitHub account</b>. It backs up automatically after every change, keeps every past version, and lets you restore on a new phone.</p>
+        <div class="steps">
+          <div><b>1.</b> Sign in or sign up at github.com, then <a href="${TOKEN_URL}" target="_blank" rel="noopener">create a token</a>. On that page set <b>Expiration: No expiration</b>, leave only <b>gist</b> ticked, then tap <b>Generate token</b> and copy it.</div>
+          <div><b>2.</b> Paste the token and choose a passphrase below. Use the same passphrase on every device.</div>
+        </div>
+        <label class="field"><span>GitHub token</span><input class="input" id="g-token" type="password" placeholder="ghp_…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="field"><span>Encryption passphrase (8+ characters)</span><input class="input" id="g-pass" type="password" autocomplete="new-password"></label>
+        <label class="field"><span>Repeat passphrase</span><input class="input" id="g-pass2" type="password" autocomplete="new-password"></label>
+        <p class="helptext"><b>Write the passphrase down.</b> Without it, nobody can open the backup, including you.</p>
+        <div class="field-error" id="g-err" hidden></div>
+        <div class="sheet-actions"><button type="submit" class="btn btn-primary grow" id="g-go">Connect</button></div>
+      </form>`,
+    onMount(sheet) {
+      const tokenEl = $('#g-token', sheet), passEl = $('#g-pass', sheet), pass2El = $('#g-pass2', sheet), err = $('#g-err', sheet), go = $('#g-go', sheet);
+      const fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) flagInvalid(el); go.disabled = false; go.textContent = 'Connect'; };
+      $('#cloud-form', sheet).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const token = tokenEl.value.trim(), pass = passEl.value;
+        if (!token) return fail('Paste your GitHub token.', tokenEl);
+        if (pass.length < 8) return fail('Use a passphrase of at least 8 characters.', passEl);
+        if (pass !== pass2El.value) return fail('Passphrases don\'t match.', pass2El);
+        err.hidden = true; go.disabled = true; go.textContent = 'Connecting…';
+        try {
+          const user = await gh('/user', { token });
+          const gistId = await findBackupGist(token);
+          const base = { token, login: user && user.login, pass, gistId, lastPush: null, lastHash: null, lastError: null, pending: false, hold: false };
+          if (!gistId) {                                   // first device: upload
+            cloud = { ...base, salt: newSalt() };
+            await cloudPush();
+            closeSheet(); render(); toast('Cloud backup is on ✓');
+            return;
+          }
+          go.textContent = 'Checking existing backup…';
+          let remote;
+          try { remote = await decryptBackup(await readGistFile(gistId, null, token), pass); }
+          catch (e2) { if (e2.code === 'bad-pass') return fail('A backup already exists, but this passphrase doesn\'t open it. Enter the passphrase you chose the first time.', passEl); throw e2; }
+          const when = remote.savedAt ? fmtDateTime(remote.savedAt) : 'earlier';
+          const choice = isEmptyState()
+            ? await choiceBox(`Found your cloud backup from ${when}. Restore it to this device?`, { title: 'Backup found', choices: [{ label: 'Restore my data', value: 'restore', primary: true }] })
+            : await choiceBox(`Found a cloud backup from ${when}, and this device also has data. Which one do you want to keep?`, { title: 'Backup found', choices: [
+                { label: 'Use the cloud backup (replace this device)', value: 'restore', primary: true },
+                { label: 'Keep this device (replace cloud copy)', value: 'upload' },
+              ] });
+          if (!choice) return fail('');
+          cloud = { ...base, salt: remote.salt };
+          if (choice === 'restore') {
+            await snapshotNow('Before cloud restore');
+            ['pinHash', 'pinSalt', 'pinLength'].forEach((k) => { remote.state.settings[k] = state.settings[k]; });
+            cloud.lastHash = cyrb53(JSON.stringify(remote.state));
+            cloud.lastPush = remote.savedAt || new Date().toISOString();
+            saveCloud();
+            replaceState(remote.state);
+            toast('Restored from cloud. Auto-backup is on ✓');
+          } else {
+            await cloudPush();
+            closeSheet(); render(); toast('Cloud backup is on ✓');
+          }
+        } catch (e3) {
+          if (cloud && !cloud.lastPush) cloud = null;  // don't keep a half-finished setup
+          saveCloud();
+          fail(e3.message || 'Could not connect.');
+        }
+      });
+      tokenEl.focus();
+    },
+  });
+}
+
+/** Pick any saved cloud version (GitHub keeps every one) and restore it. */
+async function openCloudRestore() {
+  if (!cloud || !cloud.gistId) { toast('Nothing backed up yet.'); return; }
+  let versions;
+  try { versions = await gh(`/gists/${cloud.gistId}/commits?per_page=30`); }
+  catch (e) { toast(e.message, { duration: 4000 }); return; }
+  openSheet({
+    title: 'Restore from cloud',
+    body: `
+      <p class="helptext" style="margin:0 0 12px">Every backup is kept. Pick one to restore. Your current data is saved as a restore point first.</p>
+      <ul class="items">${versions.map((v, i) => `
+        <li><button class="item" data-ver="${esc(v.version)}">
+          <span class="item-main"><span class="item-name">${fmtDateTime(v.committed_at)}</span><span class="item-date">${i === 0 ? 'Latest backup' : timeAgo(v.committed_at)}</span></span>
+          <span class="chev">›</span></button></li>`).join('')}</ul>`,
+    onMount(sheet) {
+      $$('[data-ver]', sheet).forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          const remote = await decryptBackup(await readGistFile(cloud.gistId, b.dataset.ver), cloud.pass);
+          const T = (() => { const s = state; state = remote.state; const t = computeTotals(); state = s; return t; })();
+          if (!(await confirmBox(`Backup from ${fmtDateTime(remote.savedAt)}: net worth ${money(T.net)}, ${plural(remote.state.trades.length, 'trade')}, ${plural(remote.state.bills.length, 'bill')}.\n\nReplace the data on this device?`, { title: 'Restore this backup?', ok: 'Restore' }))) { b.disabled = false; return; }
+          await snapshotNow('Before cloud restore');
+          ['pinHash', 'pinSalt', 'pinLength'].forEach((k) => { remote.state.settings[k] = state.settings[k]; });
+          Object.assign(cloud, { hold: false, lastError: null, lastHash: cyrb53(JSON.stringify(remote.state)) });
+          saveCloud();
+          replaceState(remote.state);
+          toast('Restored from cloud');
+        } catch (e) { b.disabled = false; toast(e.message, { duration: 4000 }); }
+      }));
+    },
+  });
+}
+
+/** Share the app's link (never the data). */
+async function shareApp() {
+  if (location.protocol === 'file:') { toast('Host the app first (see README) to get a link you can share.', { duration: 4000 }); return; }
+  const url = location.href.split('#')[0].split('?')[0];
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Net Worth Tracker', text: 'A private net worth, bills, debts and trading tracker. Your data stays on your own phone.', url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (_) { toast(url, { duration: 8000 }); }
+}
+
+/* =============================================================================
+   11. PIN LOCK (privacy screen only, not encryption)
+   ========================================================================== */
+const pinHashOf = (pin, salt) => cyrb53(`${salt}:${pin}:${APP_ID}`);
+
+function openPinSheet() {
+  openSheet({
+    title: state.settings.pinHash ? 'Change PIN' : 'Set a PIN',
+    body: `
+      <form id="pin-form" novalidate autocomplete="off">
+        <label class="field"><span>New PIN (4–6 digits)</span><input class="input num" id="p1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label>
+        <label class="field"><span>Repeat PIN</span><input class="input num" id="p2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password"></label>
+        <div class="field-error" id="p-err" hidden></div>
+        <p class="helptext">If you forget the PIN, the only way back in is to erase this device's data and restore a backup.</p>
+        <div class="sheet-actions"><button type="submit" class="btn btn-primary grow">Save PIN</button></div>
+      </form>`,
+    onMount(sheet) {
+      const p1 = $('#p1', sheet), p2 = $('#p2', sheet), err = $('#p-err', sheet);
+      $('#pin-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fail = (m, el) => { err.textContent = m; err.hidden = false; flagInvalid(el); };
+        if (!/^\d{4,6}$/.test(p1.value)) return fail('Use 4 to 6 digits.', p1);
+        if (p1.value !== p2.value) return fail('PINs don\'t match.', p2);
+        const salt = uid();
+        Object.assign(state.settings, { pinSalt: salt, pinHash: pinHashOf(p1.value, salt), pinLength: p1.value.length });
+        save(); closeSheet(); render(); toast('PIN set. The app will lock on launch.');
+      });
+      p1.focus();
+    },
+  });
+}
+
+function showLock() {
+  if (!state.settings.pinHash) return;
+  closeSheet();
+  ui.locked = true; ui.pin = '';
+  document.body.classList.add('is-locked');
+  $('#lock').hidden = false;
+  renderPinDots();
+}
+
+function unlock() {
+  ui.locked = false; ui.pin = '';
+  document.body.classList.remove('is-locked');
+  $('#lock').hidden = true;
+}
+
+function renderPinDots(bad = false) {
+  const n = state.settings.pinLength || 4;
+  const el = $('#pin-dots');
+  el.classList.toggle('bad', bad);
+  el.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < ui.pin.length ? 'on' : ''}"></i>`).join('');
+}
+
+async function handleLockKey(k) {
+  if (!ui.locked) return;
+  if (k === 'forgot') {
+    const ok = await confirmBox('Without the PIN, the only way in is to erase everything on this device: data, restore points and the cloud backup login. Your cloud backup itself is NOT deleted. Reconnect with your token and passphrase to restore it, or import a backup file.', { title: 'Forgot PIN?', ok: 'Erase & reset', danger: true });
+    if (ok) {
+      cloud = null; saveCloud(); clearTimeout(cloudTimer);
+      await snapClearAll();
+      state = defaultState(); save(); applyTheme(); render(); unlock();
+      toast('App reset. Restore from Settings → Cloud backup or Import file.', { duration: 5000 });
+    }
+    return;
+  }
+  if (k === 'back') ui.pin = ui.pin.slice(0, -1);
+  else if (/^\d$/.test(k) && ui.pin.length < 6) ui.pin += k;
+  renderPinDots();
+  if (ui.pin.length === state.settings.pinLength) {
+    if (pinHashOf(ui.pin, state.settings.pinSalt) === state.settings.pinHash) unlock();
+    else { ui.pin = ''; renderPinDots(true); if (navigator.vibrate) navigator.vibrate(120); }
+  }
+}
+
+/* =============================================================================
+   12. EVENT WIRING: one delegated listener per event type.
+   Any element with data-action="name" calls actions[name](element, event).
+   ========================================================================== */
+let stratSaveTimer = null;
+function scheduleStrategySave() {
+  const ind = $('#saved-ind');
+  if (ind) ind.textContent = 'Saving…';
+  clearTimeout(stratSaveTimer);
+  stratSaveTimer = setTimeout(() => { save(); const i = $('#saved-ind'); if (i) i.textContent = 'Saved ✓'; }, 400);
+}
+function flushPendingSaves() { if (stratSaveTimer) { clearTimeout(stratSaveTimer); stratSaveTimer = null; save(); } }
+const findSection = (id) => state.strategy.find((s) => s.id === id);
+
+const actions = {
+  /* --- navigation --- */
+  tab(el) {
+    flushPendingSaves();
+    state.ui.tab = el.dataset.tab; ui.editingSection = null;
+    save(); render(); window.scrollTo(0, 0);
+  },
+  settings: () => openSettings(),
+  lock: () => showLock(),
+
+  /* --- segmented controls (generic) --- */
+  seg(el) {
+    const seg = el.closest('.seg');
+    let value = el.dataset.value;
+    if (seg.dataset.toggle && el.getAttribute('aria-pressed') === 'true') value = ''; // tap again to clear
+    $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(b === el && value !== '')));
+    seg.dataset.value = value;
+    const group = seg.dataset.group;
+    if (seg.closest('#qa-form')) ui.tradeDraft[group] = value;
+    else if (group === 'theme') { state.settings.theme = value; save(); applyTheme(); }
+    else if (group === 'money') { state.settings.wholeDollars = value === 'whole'; save(); render(); }
+  },
+
+  /* --- net worth --- */
+  range(el) { state.ui.chartRange = el.dataset.range; save(); render(); },
+  'edit-item': (el) => openItemSheet(el.dataset.cat, el.dataset.id),
+  'add-item': (el) => openItemSheet(el.dataset.cat, null),
+  'cat-menu': (el) => openCategorySheet(el.dataset.id),
+  'add-cat': () => openCategorySheet(null),
+  async 'mark-all'() {
+    const n = state.categories.reduce((k, c) => k + c.items.length, 0) + state.debts.length;
+    if (!n) return;
+    if (!(await confirmBox(`Set “last updated” to today for all ${plural(n, 'item')} (assets and debts)? Use this after checking that every value is still accurate.`, { title: 'Mark all updated?', ok: 'Mark today' }))) return;
+    const t = todayStr();
+    state.categories.forEach((c) => c.items.forEach((i) => { i.updated = t; }));
+    state.debts.forEach((d) => { d.updated = t; });
+    commit(); toast('All values marked as updated today');
+  },
+
+  /* --- bills --- */
+  'add-bill': () => openBillSheet(null),
+  'edit-bill': (el) => openBillSheet(el.dataset.id),
+  'bill-toggle'(el) {
+    const b = state.bills.find((x) => x.id === el.dataset.id);
+    if (!b) return;
+    const mk = monthKey();
+    if (b.paid.includes(mk)) b.paid = b.paid.filter((m) => m !== mk);
+    else if (billStatus(b).auto) { toast('Autopay bill: counted as paid on its due date. Turn off autopay to track it by hand.', { duration: 4000 }); return; }
+    else { b.paid = [...b.paid, mk].slice(-24); toast(`${b.name} marked paid`); }
+    save(); render();
+  },
+
+  /* --- debts --- */
+  'edit-debt': (el) => openDebtSheet(el.dataset.id),
+
+  /* --- goals --- */
+  'edit-goal': (el) => openGoalSheet(el.dataset.id),
+  'goal-toggle'(el) {
+    const g = state.goals.find((x) => x.id === el.dataset.id);
+    if (!g) return;
+    g.done = !g.done;
+    g.doneAt = g.done ? todayStr() : null;
+    save(); render();
+    if (g.done) toast('🎉 Goal achieved!');
+  },
+
+  /* --- strategy --- */
+  'strat-edit'(el) {
+    flushPendingSaves();
+    ui.editingSection = el.dataset.id; render();
+    const ta = $(`textarea.strat-body[data-id="${el.dataset.id}"]`);
+    if (ta) { ta.focus({ preventScroll: true }); ta.closest('.strat').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  },
+  'strat-done'() { flushPendingSaves(); ui.editingSection = null; render(); },
+  'strat-move'(el) {
+    const arr = state.strategy, i = arr.findIndex((s) => s.id === el.dataset.id), j = i + Number(el.dataset.dir);
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    save(); render();
+    const sec = $(`[data-sec="${el.dataset.id}"]`); if (sec) sec.scrollIntoView({ block: 'center' });
+  },
+  async 'strat-delete'(el) {
+    const s = findSection(el.dataset.id);
+    if (!s || !(await confirmBox(`“${s.title}” and its notes will be removed.`, { title: 'Delete section?', ok: 'Delete', danger: true }))) return;
+    state.strategy = state.strategy.filter((x) => x.id !== s.id);
+    ui.editingSection = null; save(); render(); toast('Section deleted');
+  },
+  'strat-add'() {
+    flushPendingSaves();
+    const s = { id: uid(), title: 'New section', body: '', updated: new Date().toISOString() };
+    state.strategy.push(s); ui.editingSection = s.id; save(); render();
+    const ti = $(`.strat-title[data-id="${s.id}"]`); if (ti) { ti.focus(); ti.select(); }
+  },
+  'toggle-check'(el) {
+    const s = findSection(el.closest('[data-sec]').dataset.sec);
+    const lines = s.body.split('\n'), n = Number(el.dataset.line);
+    lines[n] = lines[n].replace(/\[( |x|X)\]/, (m, c) => (c === ' ' ? '[x]' : '[ ]'));
+    s.body = lines.join('\n'); s.updated = new Date().toISOString();
+    save(); render();
+  },
+  'strat-reset'(el) {
+    const s = findSection(el.dataset.id);
+    s.body = s.body.replace(/^(\s*[-*+]\s+)\[[xX]\]/gm, '$1[ ]'); s.updated = new Date().toISOString();
+    save(); render(); toast('Checkboxes cleared');
+  },
+
+  /* --- trades --- */
+  'edit-trade': (el) => openTradeSheet(el.dataset.id),
+  'more-trades'() { ui.tradeLimit += 100; render(); },
+};
+
+document.addEventListener('click', (e) => {
+  if (ui.locked) return;
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const fn = actions[el.dataset.action];
+  if (fn) { e.preventDefault(); fn(el, e); }
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id === 'qa-form') { e.preventDefault(); addTradeFromForm(e.target); }
+  else if (e.target.id === 'debt-add') { e.preventDefault(); addDebtFromForm(e.target); }
+  else if (e.target.id === 'goal-add') { e.preventDefault(); addGoalFromForm(e.target); }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  // Quick-add trade form: keep the draft in memory so re-renders don't wipe it
+  if (t.form && t.form.id === 'qa-form' && t.name) {
+    ui.tradeDraft[t.name] = t.value;
+    if (t.name === 'amount' && /^\s*[-−(]/.test(t.value)) { // typed a negative → flip to Loss
+      ui.tradeDraft.sign = 'loss';
+      $$('#qa-form .seg[data-group="sign"] button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === 'loss')));
+    }
+    return;
+  }
+  // Debt quick-add line: keep what's typed across re-renders
+  if (t.form && t.form.id === 'debt-add' && t.name) { ui.debtDraft[t.name] = t.value; return; }
+  if (t.form && t.form.id === 'goal-add') { ui.goalDraft = t.value; return; }
+  // Strategy editor: autosave as you type
+  if (t.matches('.strat-title, .strat-body')) {
+    const s = findSection(t.dataset.id);
+    if (!s) return;
+    if (t.matches('.strat-title')) s.title = t.value.slice(0, 80);
+    else { s.body = t.value.replace(/\r\n?/g, '\n'); autosize(t); }
+    s.updated = new Date().toISOString();
+    scheduleStrategySave();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (ui.locked) {
+    if (/^\d$/.test(e.key)) handleLockKey(e.key);
+    else if (e.key === 'Backspace') handleLockKey('back');
+    return;
+  }
+  if (e.key === 'Escape' && !$('#dialog-root').innerHTML) closeSheet();
+});
+
+$('#keypad').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-key]');
+  if (b) handleLockKey(b.dataset.key);
+});
+
+// Background/foreground: save pending edits, re-lock, refresh "today"-based numbers.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    flushPendingSaves(); ui.hiddenAt = Date.now();
+    if (cloudTimer) cloudPush({ auto: true }); // upload now rather than risk the app being closed
+    return;
+  }
+  snapshotDaily();
+  if (state.settings.pinHash && !ui.locked && ui.hiddenAt && Date.now() - ui.hiddenAt > LOCK_AFTER_MS) showLock();
+  if (!$('#sheet-root').innerHTML && !ui.editingSection) render(); // date may have rolled over
+});
+window.addEventListener('pagehide', flushPendingSaves);
+
+// Other tab/window changed the data → reload it (desktop use with two tabs).
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    try { state = normalizeState(JSON.parse(e.newValue)); applyTheme(); if (!$('#sheet-root').innerHTML) render(); } catch (_) { /* ignore */ }
+  }
+});
+
+// Keep bottom sheets above the iOS on-screen keyboard.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const onVV = () => {
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--kb', `${kb}px`);
+    document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
+  };
+  vv.addEventListener('resize', onVV);
+  vv.addEventListener('scroll', onVV);
+  onVV();
+}
+
+/* =============================================================================
+   13. BOOT
+   ========================================================================== */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker registration failed:', err));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) toast('App updated', { duration: 8000, action: 'Reload', onAction: () => location.reload() });
+  });
+}
+
+applyTheme();
+render();
+if (state.settings.pinHash) showLock();
+registerServiceWorker();
+snapshotDaily();
+// Upload anything that didn't make it to the cloud last time (e.g. we were offline)
+if (cloud && (cloud.pending || cloud.lastHash !== cyrb53(JSON.stringify(state)))) cloudSchedule();
+window.addEventListener('online', () => { if (cloud && cloud.pending) cloudPush({ auto: true }); });
+// Ask the browser not to evict our storage under pressure (granted silently where supported).
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
