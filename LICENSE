@@ -1,4 +1,4 @@
-Copyright (c) 2026 [OPERATOR NAME]. All rights reserved.
+Copyright (c) 2026 the Stackbook developer. All rights reserved.
 
 Stackbook, including all source code, text, graphics and other files in this
 repository, is proprietary software.
@@ -6,7 +6,8 @@ repository, is proprietary software.
 No license is granted to copy, modify, merge, publish, distribute, sublicense,
 sell, or create derivative works from this software or any part of it, except
 that anyone may use the hosted Stackbook application at its official web
-address for personal use under its Terms of Use.
+address for personal use under the terms shown in the app
+(Settings → Terms & privacy).
 
 The fact that this repository may be publicly visible does not grant any
 rights to use the code beyond the limited rights GitHub's Terms of Service

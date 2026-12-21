@@ -5,7 +5,7 @@ It's free for everyone, with no paid plans, ads or in-app purchases. It's 100% c
 
 **Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.3 in the public `networth-tracker` repo, now archived) stays up and tells people the app has moved. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
 
-**Going public?** Follow [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
+**Upkeep notes** (hosting, domain, making changes, the old address): [UPKEEP.md](UPKEEP.md).
 
 ## Tabs
 
@@ -20,7 +20,7 @@ It's free for everyone, with no paid plans, ads or in-app purchases. It's 100% c
 | **Strategy** | Editable sections (risk rules, entries, exits, sizing, daily process…). Simple markdown with **tappable checkboxes** for daily checklists and a "Reset checkboxes" button. Saves as you type. |
 | **Trades** | Log a trade in seconds: ticker, Long/Short, Gain/Loss, amount, optional setup. Today, week, month and all-time totals, win rate, a daily P&L bar chart, and the trade list grouped by day (tap a trade to edit or delete it). |
 
-Every money tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), **Send a suggestion** (opens an email to stackbook12@gmail.com), a theme (Auto to match the phone, Dark or Light), **Customize appearance** (pure black background, 7 accent colors, text size), cents or whole dollars, **Rearrange tabs** (bottom-bar order, default Net Worth > Calendar > Goals > Bills > Debts > Workout > Strategy > Trades, and on/off switches to hide tabs you don't use); **About** (What's new) sits near the top, **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
+Every money tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), **Send a suggestion** (opens an email to stackbook12@gmail.com), **Terms & privacy** (the basic terms in plain words), a theme (Auto to match the phone, Dark or Light), **Customize appearance** (pure black background, 7 accent colors, text size), cents or whole dollars, **Rearrange tabs** (bottom-bar order, default Net Worth > Calendar > Goals > Bills > Debts > Workout > Strategy > Trades, and on/off switches to hide tabs you don't use); **About** (What's new) sits near the top, **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 
@@ -33,7 +33,7 @@ _headers              security + caching headers for Cloudflare Pages          �
 scripts/build-site.js copies only the files above into _site/ (npm run build)
 tests/                automated test suites (npm test)
 .github/workflows/    runs the tests on every push
-LAUNCH-CHECKLIST.md   steps to go public · LICENSE · SECURITY.md · GUIDE.txt
+UPKEEP.md             hosting, releases, old address · LICENSE · SECURITY.md · GUIDE.txt
 ```
 Everything not marked "published" stays in this private repository.
 
@@ -89,12 +89,12 @@ One hosted copy can serve any number of people, and each person's data stays sep
 
 ## 6. Updating after you edit the code
 
-Bump `VERSION` in `sw.js` (e.g. `v2.3.2` → `v2.4.0`) every time you deploy.
+Bump `VERSION` in `sw.js` (e.g. `v2.3.3` → `v2.4.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
 
-**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (429 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (424 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
 
 - **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`) with the release date written like `Dec 21, 2026` (a test checks the format), bump `APP_VERSION`, `VERSION` in `sw.js` and `version` in `package.json`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 

@@ -1,6 +1,6 @@
 // Part of the automated test suite. Run all suites with:  npm test
-// Legal: Terms/Privacy stay hidden until LEGAL.ready, the shipped app never goes live with
-// [PLACEHOLDERS], and the one-time "18+ and I agree" screen works and is accessible.
+// Terms & privacy: the basic terms are always reachable from Settings → About, say the app is free,
+// not advice and private, give the contact email, and nothing blocks people from using the app.
 const BASE = process.env.BASE_URL || 'http://localhost:8765/';
 const { chromium, devices } = require('playwright');
 const AXE = require.resolve('axe-core/axe.min.js');
@@ -12,51 +12,45 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE); await p.waitForSelector('.hero');
 
-  // ---- Safety: never ship live legal pages that still contain placeholders
-  const shipped = await p.evaluate(() => ({ ready: LEGAL.ready, left: legalPlaceholders() }));
-  assert(!shipped.ready || shipped.left.length === 0, `legal pages are not live with placeholders (ready=${shipped.ready}, placeholders: ${shipped.left.join(' ') || 'none'})`);
+  // ---- Nothing stands between a person and the app
+  assert(await p.isVisible('#nw-total') && !(await p.$('#consent')), 'the app opens straight away (no sign-off screen)');
 
-  if (!shipped.ready) {
-    assert(await p.isHidden('#consent'), 'not ready: no acceptance screen');
-    await p.click('[data-action=settings]'); await p.waitForTimeout(300);
-    assert(await p.locator('#s-terms').count() === 0, 'not ready: no Legal section in Settings');
-    assert((await p.textContent('.sheet')).includes("doesn't give financial, investment or tax advice"), 'not-financial-advice note in Settings');
-    assert((await p.textContent('.sheet')).includes('Stackbook is free: no paid plans, ads or in-app purchases.'), 'Settings → About says the app is free');
-    await p.keyboard.press('Escape');
-  }
+  // ---- Settings → About → Terms & privacy
+  await p.click('[data-action=settings]'); await p.waitForTimeout(300);
+  const about = await p.$$eval('.sheet .btn-block', (e) => e.map((x) => x.id));
+  assert(about.indexOf('s-terms') > about.indexOf('s-suggest') && about.indexOf('s-terms') < about.indexOf('s-help'), 'Terms & privacy sits in About, under Send a suggestion');
+  assert((await p.textContent('.sheet')).includes('Stackbook is free: no paid plans, ads or in-app purchases.'), 'Settings → About says the app is free');
+  await p.click('#s-terms'); await p.waitForTimeout(300);
+  assert((await p.textContent('.sheet h2')).trim() === 'Terms & privacy', 'Terms & privacy opens');
+  const text = (await p.textContent('.sheet')).replace(/\s+/g, ' ');
+  const must = [
+    'There are no fees, paid plans, ads or in-app purchases.', "It isn't financial, investment, tax or legal advice.",
+    "we can't promise it will be free of mistakes or never lose data", "we aren't responsible for losses",
+    'Everything you enter is saved on this device. We never receive it, see it or sell it.', 'No sign-up, no analytics and no tracking cookies.',
+    'encrypted on your phone first', 'served by Cloudflare', 'Settings → Erase all data', 'Email stackbook12@gmail.com',
+  ];
+  const missing = must.filter((m) => !text.includes(m));
+  assert(!missing.length, `covers: free, not advice, as is, losses, data stays on the phone, no tracking, backups, hosting, deleting data, contact${missing.length ? ' — missing: ' + missing.join(' | ') : ''}`);
+  assert(!/\[[A-Z][A-Z ,.]+\]/.test(text), 'no blanks left to fill in');
+  assert(!/lawyer|attorney|counsel/i.test(await p.content()), 'no lawyer or legal-review wording anywhere in the app');
+  await p.addScriptTag({ path: AXE });
+  const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id));
+  assert(v.length === 0, `Terms & privacy passes WCAG A/AA${v.length ? ': ' + v.join(', ') : ''}`);
+  await p.keyboard.press('Escape');
+
+  // ---- Free, and nothing hints at a paid version
+  const page = await p.content();
+  assert(!/currently free|paid plan(?!s, ads)|premium|subscription plan/i.test(page.replace(/no paid plans/gi, '')), 'nothing in the app suggests a future paid version');
+
+  // ---- Not-advice notes stay where people read them
   await p.click('.tab[data-tab=strategy]');
   assert((await p.textContent('.intro')).includes('not financial advice'), 'Strategy starter rules labelled as not financial advice');
 
-  // ---- Preview the live behaviour with filled-in details
-  await p.evaluate(() => Object.assign(LEGAL, { ready: true, operator: 'Example LLC', email: 'privacy@example.com', host: 'Cloudflare, Inc.', effective: 'January 1, 2027' }));
-  assert((await p.evaluate(() => legalPlaceholders().length)) === 0, 'filled-in texts have no placeholders left');
-  await p.evaluate(() => showConsentIfNeeded());
-  assert(await p.isVisible('#consent'), 'acceptance screen appears');
-  assert(await p.isDisabled('#consent-ok'), 'Continue disabled until the box is ticked');
-  const terms = await p.evaluate(() => TERMS_MD());
-  assert(terms.includes('18 years old') && terms.includes('State of New Jersey') && terms.includes('Not advice'), 'Terms: 18+, New Jersey law, not advice');
-  assert(terms.includes('The App is free to use. There are no fees, paid plans, ads or in-app purchases.'), 'Terms say the app is free (no fees, paid plans, ads or in-app purchases)');
-  const page = await p.content();
-  assert(!/currently free|paid plan(?!s, ads)|premium|subscription plan/i.test(page.replace(/no paid plans/gi, '')), 'nothing in the app suggests a future paid version');
-  const privacy = await p.evaluate(() => PRIVACY_MD());
-  assert(privacy.includes('does not collect your data') && privacy.includes('under 13') && privacy.includes('Global Privacy Control'), 'Privacy: no collection, children, privacy signals');
-  await p.click('#consent summary >> nth=0');
-  await p.addScriptTag({ path: AXE });
-  const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations.map((x) => x.id));
-  assert(v.length === 0, `acceptance screen passes WCAG A/AA${v.length ? ': ' + v.join(', ') : ''}`);
-  await p.check('#consent-box'); await p.click('#consent-ok');
-  assert(await p.isHidden('#consent'), 'accepting closes the screen');
-  const consent = await p.evaluate(() => JSON.parse(localStorage.getItem('nwt.state.v1')).settings.consent);
-  assert(consent && consent.version === (await p.evaluate(() => LEGAL.version)) && consent.at, 'acceptance saved with version and time');
-  await p.evaluate(() => showConsentIfNeeded());
-  assert(await p.isHidden('#consent'), 'not asked again for the same version');
-  await p.evaluate(() => { LEGAL.version = '2027-06'; showConsentIfNeeded(); });
-  assert((await p.textContent('#consent h2')) === 'Updated terms', 'asked again (as "Updated terms") when the version changes');
-  await p.check('#consent-box'); await p.click('#consent-ok');
+  // ---- Older saved data that had a sign-off record still loads cleanly
+  const n = await p.evaluate(() => normalizeState({ settings: { consent: { version: '2026-12-draft', at: '2026-12-01T00:00:00Z' }, theme: 'light' } }).settings);
+  assert(n.theme === 'light' && !('consent' in n), 'old sign-off records are dropped quietly; other settings kept');
 
-  await p.click('[data-action=settings]'); await p.waitForTimeout(300);
-  await p.click('#s-privacy'); await p.waitForTimeout(300);
-  assert((await p.textContent('.sheet')).includes('privacy@example.com'), 'Settings → Legal → Privacy Policy opens');
   console.log(errs.length ? 'ERRORS: ' + errs.join('\n') : 'No console errors');
+  assert(!errs.length, 'no console errors');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
