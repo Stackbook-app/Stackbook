@@ -20,8 +20,8 @@
   1) OPEN IT
      - Quickest: double-click index.html. Everything works, but offline caching
        and "install" need the files served over http(s) (see 3 below).
-     - Locally with a server:  cd into this folder and run
-         python3 -m http.server 8080      then open http://localhost:8080
+     - Locally with a server:  npm run build, then
+         python3 -m http.server 8080 --directory _site   and open http://localhost:8080
 
   2) ADD TO IPHONE HOME SCREEN
      a. Host the folder (step 3), then open the URL in Safari on the iPhone.
@@ -29,32 +29,19 @@
      c. Launch it from the icon. It runs full-screen and works with no signal.
      NOTE: On iOS the home-screen app has its OWN storage, separate from
      Safari's. Enter your data in the installed app, or move it across with
-     Settings -> Export / Import.
+     Settings -> Save a backup file / Restore from a backup file.
 
-  3) HOST IT FREE
-     GitHub Pages:
-       1. Create a new GitHub repo (it can be private on paid plans; public is fine,
-          because the repo holds only the app, never your data).
-       2. Upload index.html, manifest.webmanifest, sw.js and the icons/ folder.
-       3. Repo Settings -> Pages -> Source: "Deploy from a branch" -> main / root -> Save.
-       4. After about a minute it's live at https://<you>.github.io/<repo>/
-     Cloudflare Pages:
-       1. dash.cloudflare.com -> Workers & Pages -> Create -> Pages ->
-          "Upload assets" (drag this folder) or connect the GitHub repo.
-       2. No build command and no output directory needed. You get https://<name>.pages.dev
-     Netlify Drop (app.netlify.com/drop) also works: drag the folder in.
+  3) HOSTING
+     The code lives in a private repo and is published with Cloudflare Pages:
+     build command "npm run build", output directory "_site". The build copies
+     only the app files (this file, manifest.webmanifest, sw.js, icons/) plus
+     _headers (security policy). See README.md and LAUNCH-CHECKLIST.md.
 
-  4) KEEPING YOUR DATA SAFE LONG-TERM (Settings, top right)
-     - Cloud backup (recommended): encrypted automatic backup to a private Gist in
-       your own free GitHub account. Every version is kept, and you can restore on a new phone.
-     - Restore points: an automatic copy on the device every day and before any
-       import, erase or restore. Use these to undo mistakes.
-     - Export file / Import file: a readable JSON copy for Files, iCloud or email.
-     Deleting the home-screen app or clearing Safari website data deletes the
-     data on the phone. With cloud backup on, you can restore it afterwards.
-
-  SHARING WITH A FRIEND: Settings -> "Share this app" sends the link only.
-     Each person's data stays on their own phone; each sets up their own backup.
+  4) BACKUPS
+     Settings (top-right) -> "Save a backup file" saves a JSON copy (on iPhone
+     the Share sheet opens: pick "Save to Files" -> iCloud Drive). "Restore from
+     a backup file" brings it back on any device. Restore points undo mistakes.
+     Advanced: encrypted automatic backup to the user's own GitHub account.
 
   5) UPDATING THE APP AFTER EDITS
      Bump VERSION in sw.js whenever you deploy changes. Installed copies pick up
@@ -63,7 +50,8 @@
   FOR DEVELOPERS: the code below is organized in numbered sections:
      1 Config · 2 Utilities · 3 State & storage · 4 Calculations · 5 Charts
      6 Markdown · 7 UI primitives (sheet / dialog / toast) · 8 Views
-     9 Sheets (edit forms) · 10 Settings / backup (10b restore points, 10c encrypted cloud backup) · 11 PIN lock
+     9 Sheets (edit forms) · 10 Settings / backup (10b restore points, 10c encrypted GitHub backup,
+     10d in-app guides + changelog, 10e legal) · 11 PIN lock
      12 Event wiring · 13 Boot
    To add a feature, add a view or sheet function and register its buttons in
    the `actions` map (section 12). Every data change goes through commit() or save().

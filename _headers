@@ -1,0 +1,24 @@
+# HTTP headers for Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/).
+# Copied into _site/ by scripts/build-site.js. The test suite serves the site with these same
+# headers, so a rule that breaks the app fails the tests before it can be deployed.
+#
+# Content-Security-Policy: the app is one self-contained page (inline script and styles) that
+# only talks to api.github.com for the optional encrypted GitHub backup. Nothing else may load,
+# run or receive data, and other sites cannot embed the app in a frame.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# Always check for a new version of the page and the service worker, so updates reach people.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

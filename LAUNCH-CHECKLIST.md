@@ -2,13 +2,21 @@
 
 Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 
-## Done in the app (v2.0.0)
+## Where things are
+| Repository | Visibility | What it is |
+|---|---|---|
+| `stackbook` | **Private** | This repo. All current work (v2.0.0+). The new site is published from here. |
+| `networth-tracker` | Public | Frozen at v1.9.2. Serves the old link (`…github.io/networth-tracker/`) for people already using it until they move. |
+
+## Done in the app
 - ✅ New name: **Stackbook** (internal IDs unchanged so existing data, PINs and backups keep working)
-- ✅ Accessibility: every tab and main panel passes automated WCAG 2.1 AA checks in dark and light themes (`tests/accessibility.test.js`)
-- ✅ Backups for non-technical users: **Save a backup file** is the main option, with a one-tap reminder after 14 days; GitHub backup moved under *Advanced*
+- ✅ Accessibility: every tab and main panel passes automated WCAG 2.1 AA checks in dark and light themes
+- ✅ Backups for non-technical users: **Save a backup file** is the main option, with a one-tap reminder; GitHub backup is under *Advanced*
 - ✅ "Not financial advice" notes (Strategy tab, Settings → About, How to use)
-- ✅ Draft **Terms of Use** and **Privacy Policy**, plus a one-time "I'm 18+ and I agree" screen. These stay **switched off** until the details below are filled in (see `LEGAL` in `index.html`, section 10e). A test blocks going live while any `[PLACEHOLDER]` remains.
-- ✅ Automated tests (215 checks in 11 suites) run on every push in the **Actions** tab
+- ✅ Draft **Terms of Use** and **Privacy Policy** plus a one-time "I'm 18+ and I agree" screen, **switched off** until filled in and reviewed (`LEGAL` in `index.html`, section 10e). A test blocks going live while any `[PLACEHOLDER]` remains.
+- ✅ **Publishing step:** `npm run build` puts only the app's files in `_site/`. README, checklists, tests, license and package files are never on the website.
+- ✅ **Security headers** (`_headers`): Content-Security-Policy, no framing by other sites, no referrer, camera/mic/location off, HTTPS-only, always-fresh updates
+- ✅ Automated tests (244 checks in 12 suites) run against the published site with those headers, on every push (repo → **Actions**)
 - ✅ `LICENSE` (all rights reserved) and `SECURITY.md`
 
 ## Your steps, in this order
@@ -17,33 +25,31 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 For example `stackbook.help@…` (Gmail or Proton). It goes on the Terms, Privacy Policy and `SECURITY.md`. Check it regularly: privacy requests have legal response deadlines.
 
 ### 2. 👤 Buy a domain
-Check availability for names like `stackbook.app`, `getstackbook.com` or `stackbook.money` at Cloudflare Registrar (at-cost pricing) or any registrar. Turn on auto-renew and two-factor login.
-> Do this before inviting the public. Each phone's data is tied to the web address, so changing it later means everyone must move their data with a backup file.
+Check names like `stackbook.app`, `getstackbook.com` or `stackbook.money` at Cloudflare Registrar (at-cost pricing) or any registrar. Turn on auto-renew and two-factor login.
+> Each phone's data is tied to the web address, so pick one you'll keep. Moving later means everyone moves their data with a backup file.
 
-### 3. 👤 Host on Cloudflare Pages (free, works with a private repo)
-1. Create a free account at dash.cloudflare.com (turn on two-factor login).
-2. **Workers & Pages → Create → Pages → Connect to Git**, sign in with GitHub, pick `networth-tracker`.
-3. Build settings: **Framework preset: None**, **Build command: (leave empty)**, **Build output directory: `/`**. Deploy.
-4. Open the new `*.pages.dev` address on your phone and check the app loads.
-5. **Custom domains → Set up a custom domain** → enter your domain. If the domain is at Cloudflare, it connects automatically.
+### 3. 👤 Host on Cloudflare Pages (free; works with this private repo)
+1. Create a free account at dash.cloudflare.com and turn on two-factor login.
+2. **Workers & Pages → Create → Pages → Connect to Git.** Sign in with GitHub and give Cloudflare access to the **`stackbook`** repository only.
+3. Build settings, exactly:
+   - **Framework preset:** None
+   - **Build command:** `npm run build`
+   - **Build output directory:** `_site`
+   - (Cloudflare may install the test tools first because of `package.json`. That's harmless and only slows the build slightly.)
+4. **Save and Deploy.** When it finishes, open the `*.pages.dev` address on your phone and check the app loads. Settings → About should show the current version.
+5. **Custom domains → Set up a custom domain** → enter your domain. If you bought it at Cloudflare, it connects automatically.
 
-### 4. 👤 Make the repository private (only after step 3 works)
-GitHub → repository → **Settings → General → Danger Zone → Change visibility → Private**. The GitHub Pages address (`…github.io/networth-tracker`) then stops working, which is why Cloudflare must be ready first. Tests keep running on private repos (2,000 free minutes/month; each run uses about 4).
+From then on, every push to `main` in this repo redeploys the site automatically.
 
-### 5. 👤 Move your own data (and your buddy's)
-1. In the app at the **old** address: Settings → **Save a backup file**. The installed app keeps working offline from its cache, even after the old address goes away.
-2. Open the **new** address in Safari → Share → **Add to Home Screen**.
-3. In the new app: Settings → **Restore from a backup file**.
-4. Delete the old home-screen icon once everything is there.
+### 4. 👤⚖️ Finish the legal pages
+1. Send **"Stackbook: Legal review for public launch and paid plans"** to a New Jersey tech/startup lawyer. Ask for a flat fee covering questions Q1–Q9 first.
+2. Tell Claude the operator name, contact email, hosting provider ("Cloudflare, Inc."), effective date and the lawyer's changes. Claude fills in `LEGAL`, `LICENSE` and `SECURITY.md` and switches the legal pages on.
 
-### 6. 👤⚖️ Finish the legal pages
-1. Fill in `LEGAL` in `index.html` (section 10e): operator name, contact email, hosting provider, effective date. Also replace `[OPERATOR NAME]` / `[CONTACT EMAIL]` in `LICENSE` and `SECURITY.md`. (Or tell Claude the details and it will do it.)
-2. Have a lawyer review the Terms and Privacy Policy. See **Legal review for Phases 1 and 2**, which also covers Phase 0.
-3. Set `ready: true`. Everyone sees the acceptance screen once.
-
-### 7. 👤 Update the links
-Tell Claude the new address so the share guide, `GUIDE.txt` and the README point to it.
+### 5. 👤 Move people from the old link
+1. Tell Claude the new address. Claude adds a **"Stackbook has moved"** notice to the old app (the public `networth-tracker` repo, your approval needed) and updates the share guide and `GUIDE.txt` links.
+2. Everyone: in the old app, Settings → **Save a backup file** (Export) → open the new address in Safari → Share → **Add to Home Screen** → Settings → **Restore from a backup file** → delete the old icon.
+3. After everyone has moved, archive or delete the public `networth-tracker` repo. The old link then stops working.
 
 ## After launch
 - Keep the dedicated inbox monitored.
-- Each release: add a `CHANGELOG` entry, bump `APP_VERSION` and `sw.js` `VERSION`, and push. The Actions tab must stay green.
+- Each release: add a `CHANGELOG` entry, bump `APP_VERSION` and `sw.js` `VERSION`, and push. Tests must pass (Actions tab).

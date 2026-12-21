@@ -3,7 +3,7 @@
 A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules and day-trade P&L.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
-**Live app:** https://wesleyplowmanjr-netizen.github.io/networth-tracker/ · **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
+**Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
 
 **Going public?** Follow [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
@@ -18,36 +18,36 @@ It's 100% client-side: no server of its own, no tracking. Data lives on your dev
 | **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
 | **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
 
-Every tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
+Every tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 
 ```
-index.html            the whole app (HTML + CSS + JS, zero dependencies)
-manifest.webmanifest  install metadata (name, icons, colors)
-sw.js                 service worker that caches the app for offline use
-icons/                home-screen icons (SVG source + PNGs)
+index.html            the whole app (HTML + CSS + JS, zero dependencies)       ┐
+manifest.webmanifest  install metadata (name, icons, colors)                   │ published
+sw.js                 service worker that caches the app for offline use      │ to the website
+icons/                home-screen icons (SVG source + PNGs)                    │
+_headers              security + caching headers for Cloudflare Pages          ┘
+scripts/build-site.js copies only the files above into _site/ (npm run build)
+tests/                automated test suites (npm test)
+.github/workflows/    runs the tests on every push
+LAUNCH-CHECKLIST.md   steps to go public · LICENSE · SECURITY.md · GUIDE.txt
 ```
+Everything not marked "published" stays in this private repository.
 
 ## 1. Open it
 
 - **Quick look:** double-click `index.html`. The app works, but offline caching and "install" need it served over http(s).
-- **Local server:** `cd networth-pwa && python3 -m http.server 8080`, then open <http://localhost:8080>.
+- **Local server:** `npm run build`, then `python3 -m http.server 8080 --directory _site` and open <http://localhost:8080>.
 
-## 2. Host it free
+## 2. Host it (Cloudflare Pages, free)
 
-**GitHub Pages**
-1. Create a GitHub repo and upload the contents of this folder (`index.html` at the repo root).
-2. Repo **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)` → Save**.
-3. About a minute later it's live at `https://<username>.github.io/<repo>/`.
+This repository is private, so it's hosted on Cloudflare Pages, which builds from private repos for free.
+1. <https://dash.cloudflare.com> → **Workers & Pages → Create → Pages → Connect to Git** → choose **`stackbook`**.
+2. **Framework preset:** None · **Build command:** `npm run build` · **Build output directory:** `_site`.
+3. Deploy, then add your own domain under **Custom domains**. Every push to `main` redeploys automatically.
 
-The repo only holds the app code. Your financial data never leaves your phone.
-
-**Cloudflare Pages**
-1. <https://dash.cloudflare.com> → **Workers & Pages → Create → Pages → Upload assets**.
-2. Drag in this folder (no build command or framework needed). You get `https://<name>.pages.dev`.
-
-**Netlify Drop** also works: drag the folder onto <https://app.netlify.com/drop>.
+`npm run build` publishes only the app's files plus `_headers` (Content-Security-Policy, no framing, HTTPS-only, fresh updates). The tests serve the same `_site/` with the same headers, so what's tested is what's deployed. Full launch steps: [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
 ## 3. Add to your iPhone home screen
 
