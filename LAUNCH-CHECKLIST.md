@@ -21,8 +21,8 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 
 ## Your steps, in this order
 
-### 1. 👤 Create a dedicated contact email
-For example `stackbook.help@…` (Gmail or Proton). It goes on the Terms, Privacy Policy and `SECURITY.md`. Check it regularly: privacy requests have legal response deadlines.
+### 1. ✅ Dedicated contact email: `stackbook12@gmail.com`
+Filled in for the Privacy Policy and Terms (`LEGAL.email`), `LICENSE` and `SECURITY.md`. 👤 Check it regularly: privacy requests have legal response deadlines.
 
 ### 2. 👤 Buy a domain
 Check names like `stackbook.app`, `getstackbook.com` or `stackbook.money` at Cloudflare Registrar (at-cost pricing) or any registrar. Turn on auto-renew and two-factor login.
@@ -36,14 +36,18 @@ Check names like `stackbook.app`, `getstackbook.com` or `stackbook.money` at Clo
    - **Build command:** `npm run build`
    - **Build output directory:** `_site`
    - (Cloudflare may install the test tools first because of `package.json`. That's harmless and only slows the build slightly.)
-4. **Save and Deploy.** When it finishes, open the `*.pages.dev` address on your phone and check the app loads. Settings → About should show the current version.
+   - **Production branch:** `main`
+4. **Save and Deploy.** When it finishes, open the `*.pages.dev` address on your phone and check:
+   - the app loads and Settings → About shows the current version (v2.0.0);
+   - `…pages.dev/README.md` does **not** show the README (Cloudflare shows the app instead, because only the app's files are published);
+   - optional: paste the address into securityheaders.com; it should list the Content-Security-Policy and the other headers from `_headers`.
 5. **Custom domains → Set up a custom domain** → enter your domain. If you bought it at Cloudflare, it connects automatically.
 
 From then on, every push to `main` in this repo redeploys the site automatically.
 
 ### 4. 👤⚖️ Finish the legal pages
 1. Send **"Stackbook: Legal review for public launch and paid plans"** to a New Jersey tech/startup lawyer. Ask for a flat fee covering questions Q1–Q9 first.
-2. Tell Claude the operator name, contact email, hosting provider ("Cloudflare, Inc."), effective date and the lawyer's changes. Claude fills in `LEGAL`, `LICENSE` and `SECURITY.md` and switches the legal pages on.
+2. Tell Claude the operator name, hosting provider ("Cloudflare, Inc."), effective date and the lawyer's changes. Claude fills in `LEGAL` and `LICENSE` and switches the legal pages on.
 
 ### 5. 👤 Move people from the old link
 1. Tell Claude the new address. Claude adds a **"Stackbook has moved"** notice to the old app (the public `networth-tracker` repo, your approval needed) and updates the share guide and `GUIDE.txt` links.
