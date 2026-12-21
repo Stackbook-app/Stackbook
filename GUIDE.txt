@@ -37,6 +37,8 @@ NET WORTH
   value. It's everything you own minus everything you owe.
   - Tap any account (Checking, Savings, Brokerage, 401k, IRA, Cars...)
     to type its current value. The "last updated" date is set for you.
+  - Savings earning interest? Add its interest rate (APY) on the same
+    screen, and the top shows about how much interest you earn a month.
   - "+ Add account" / "+ Add car" adds lines. "+ Add category" adds
     a whole new group (Real Estate, HSA, etc.).
   - "Reorder" (bottom of each section) lets you move the lines inside
@@ -86,14 +88,31 @@ DEBTS
   Shows your total debt, monthly minimums and estimated interest.
   Your debts are automatically subtracted from your net worth.
 
-EYE BUTTON: top right of every tab
+WORKOUT
+  A log of your exercise, day by day.
+  - Type the exercise (e.g. "Bench press"), choose "Sets & reps"
+    (sets, reps, weight in lb) or "Time & distance" (minutes, miles),
+    and tap Add. Type a name you've used before and last time's
+    numbers fill in for you.
+  - The strip at the top shows Mon-Sun. Tap a day to see or log it;
+    the arrows move a week back or forward. A green dot means you
+    trained that day, a dash means a skip day. The week's totals
+    (days, sets, pounds lifted, minutes, miles) are underneath.
+  - Tap an exercise to change it, move it to another day, add a note
+    or delete it.
+  - On an empty day: "Copy" repeats the same day from last week, and
+    "Skip day" marks a day you didn't make it to the gym.
+  - "Add notes" at the bottom of a day keeps notes for that day.
+
+EYE BUTTON: top right of every money tab
   Tap it to hide every dollar amount on that tab as "$ ••••••", even
   dollar figures you typed into notes or goals. Each tab remembers its
   own setting until you tap the eye again, even after closing the app.
 
 SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
   "How to use this app" (a built-in guide), dark/light mode,
-  "Rearrange tabs" (change the order of the 6 buttons along the bottom),
+  "Rearrange tabs" (change the order of the 7 buttons along the bottom,
+  or switch off the ones you don't use; their data is kept),
   backups (see below), "Share this app with a friend", "How to share &
   keep data safe" (these steps, ready to send), an optional PIN lock,
   and "What's new" (the changelog).

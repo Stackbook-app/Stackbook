@@ -16,7 +16,7 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 - ✅ Draft **Terms of Use** and **Privacy Policy** plus a one-time "I'm 18+ and I agree" screen, **switched off** until filled in and reviewed (`LEGAL` in `index.html`, section 10e). A test blocks going live while any `[PLACEHOLDER]` remains.
 - ✅ **Publishing step:** `npm run build` puts only the app's files in `_site/`. README, checklists, tests, license and package files are never on the website.
 - ✅ **Security headers** (`_headers`): Content-Security-Policy, no framing by other sites, no referrer, camera/mic/location off, HTTPS-only, always-fresh updates, and `no-transform` so Cloudflare can't add its analytics script to the page
-- ✅ Automated tests (249 checks in 12 suites) run against the published site with those headers, on every push (repo → **Actions**)
+- ✅ Automated tests (333 checks in 14 suites) run against the published site with those headers, on every push (repo → **Actions**)
 - ✅ `LICENSE` (all rights reserved) and `SECURITY.md`
 
 ## Your steps, in this order
@@ -51,4 +51,4 @@ From then on, every push to `main` in this repo redeploys the site automatically
 
 ## After launch
 - Keep the dedicated inbox monitored.
-- Each release: add a `CHANGELOG` entry, bump `APP_VERSION` and `sw.js` `VERSION`, and push. Tests must pass (Actions tab).
+- Each release: add a `CHANGELOG` entry with its date (e.g. `Dec 21, 2026`), bump `APP_VERSION`, `sw.js` `VERSION` and `package.json` `version`, and push. Tests must pass (Actions tab).

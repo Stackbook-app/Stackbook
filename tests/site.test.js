@@ -33,7 +33,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.goto(BASE); await p.waitForSelector('.hero');
   await p.click('.item:has-text("Checking")'); await p.fill('#f-value', '1234'); await p.click('#item-form button[type=submit]');
   assert((await p.textContent('#nw-total')).trim() === '$1,234.00', 'app runs under the security policy');
-  for (const t of ['strategy', 'trades', 'goals', 'bills', 'debts']) await p.click(`.tab[data-tab=${t}]`);
+  for (const t of ['strategy', 'trades', 'goals', 'bills', 'debts', 'workout']) await p.click(`.tab[data-tab=${t}]`);
   await p.click('[data-action=settings]'); await p.waitForTimeout(300);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#s-export')]);
   assert(/stackbook-backup/.test(dl.suggestedFilename()), 'backup file download still works under the policy');

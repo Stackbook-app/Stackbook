@@ -1,7 +1,7 @@
 {
   "name": "Stackbook: Net Worth & Trading Tracker",
   "short_name": "Stackbook",
-  "description": "Stackbook: a private, offline tracker for net worth, bills, debts, goals and day trading. Your data stays on your device.",
+  "description": "Stackbook: a private, offline tracker for net worth, bills, debts, goals, day trading and workouts. Your data stays on your device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
