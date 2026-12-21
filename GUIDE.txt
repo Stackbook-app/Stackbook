@@ -129,8 +129,8 @@ SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
   or switch off the ones you don't use; their data is kept),
   backups (see below), "Share this app with a friend", "How to share &
   keep data safe" (these steps, ready to send), an optional PIN lock,
-  "What's new" (the changelog), and "Send a suggestion" (emails your
-  ideas straight to us).
+  "What's new" (the changelog), "Send a suggestion" (emails your
+  ideas straight to us), and "Terms & privacy" (the basic terms).
 
 
 ---------------------------------------------------------------------

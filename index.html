@@ -37,7 +37,7 @@
      Registrar). The code lives in a private repo and is published with Cloudflare Pages:
      build command "npm run build", output directory "_site". The build copies
      only the app files (this file, manifest.webmanifest, sw.js, icons/) plus
-     _headers (security policy). See README.md and LAUNCH-CHECKLIST.md.
+     _headers (security policy). See README.md and UPKEEP.md.
 
   4) BACKUPS
      Settings (top-right) -> "Save a backup file" saves a JSON copy (on iPhone
@@ -280,6 +280,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .hero-sub b { color: var(--text); font-weight: 650; }
 .hero-sub .hero-link { padding: 0; min-height: 0; font-size: inherit; color: var(--muted); font-weight: 400; }
 .hero-sub .hero-link b { color: var(--neg); }
+.hero-sub .hero-link b.masked { color: var(--text); } /* debts hidden on the Debts tab */
 
 /* ---------- Net worth: category cards and item rows ---------- */
 .cat { padding: 6px 16px 4px; }
@@ -569,18 +570,6 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 .toast button { background: none; border: 0; color: #1d4ed8; font-weight: 750; padding: 4px 0; }
 :root[data-theme="light"] .toast button { color: #93c5fd; }
 
-/* ---------- First-run acceptance (Terms / Privacy) ---------- */
-.consent { position: fixed; inset: 0; z-index: 95; background: var(--bg); overflow-y: auto;
-  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px); }
-.consent-inner { max-width: 520px; margin: 0 auto; }
-.consent h2 { margin: 0 0 8px; font-size: 1.5rem; }
-.consent details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 14px; margin: 10px 0; }
-.consent summary { min-height: 48px; display: flex; align-items: center; font-weight: 650; cursor: pointer; }
-.consent details[open] summary { border-bottom: 1px solid var(--border); }
-.consent-check { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0; font-size: .95rem; line-height: 1.45; }
-.consent-check input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--accent); }
-.consent .btn-primary:disabled { opacity: .45; }
-body.is-consent #app { visibility: hidden; }
 
 /* ---------- PIN lock screen ---------- */
 .lock {
@@ -675,7 +664,6 @@ body.is-consent #app { visibility: hidden; }
 <div id="toast-root"></div>
 
 <!-- PIN lock overlay (only shown when a PIN is set) -->
-<div id="consent" class="consent" hidden></div>
 
 <div id="lock" class="lock" hidden>
   <div class="lock-inner">
@@ -697,7 +685,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.3.2';
+const APP_VERSION    = '2.3.3';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -864,7 +852,7 @@ function defaultState() {
   const item = (name) => ({ id: uid(), name, value: 0, updated: null });
   return {
     version: SCHEMA_VERSION,
-    settings: { theme: 'dark', black: false, accent: 'blue', textSize: 'standard', wholeDollars: false, pinHash: null, pinSalt: null, pinLength: 0, lastBackup: null, consent: null },
+    settings: { theme: 'dark', black: false, accent: 'blue', textSize: 'standard', wholeDollars: false, pinHash: null, pinSalt: null, pinLength: 0, lastBackup: null },
     categories: [
       { id: uid(), name: 'Cash', items: [item('Checking'), item('Savings 1'), item('Savings 2')] },
       { id: uid(), name: 'Investments', items: [item('Brokerage'), item('Crypto')] },
@@ -913,8 +901,6 @@ function normalizeState(s) {
       pinSalt: typeof st.pinSalt === 'string' ? st.pinSalt : null,
       pinLength: Number.isInteger(st.pinLength) && st.pinLength >= 4 && st.pinLength <= 6 ? st.pinLength : 0,
       lastBackup: isValidDateStr(st.lastBackup) ? st.lastBackup : null,
-      // Which version of the Terms/Privacy Policy the user accepted (null = not yet)
-      consent: st.consent && typeof st.consent.version === 'string' && typeof st.consent.at === 'string' ? { version: st.consent.version, at: st.consent.at } : null,
     },
     categories: Array.isArray(s.categories)
       ? s.categories.filter((c) => c && typeof c === 'object' && c.kind !== 'liability').map((c) => ({
@@ -1536,9 +1522,9 @@ function applyTheme() {
 if (prefersLight) prefersLight.addEventListener('change', () => { if (state.settings.theme === 'auto') applyTheme(); });
 
 /** Where suggestions go: an email the user writes in their own mail app (the app itself sends nothing). */
-function suggestionLink() { // same address as the Terms/Privacy contact (LEGAL.email)
+function suggestionLink() { // same address as Terms & privacy (CONTACT_EMAIL)
   const body = `Hi! Here's my suggestion for ${APP_NAME}:\n\n\n\n(App version ${APP_VERSION})`;
-  return `mailto:${LEGAL.email}?subject=${encodeURIComponent(`${APP_NAME} suggestion (v${APP_VERSION})`)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${APP_NAME} suggestion (v${APP_VERSION})`)}&body=${encodeURIComponent(body)}`;
 }
 
 /** Settings → "Customize appearance…": theme, pure black, accent color, text size. Changes apply right away. */
@@ -1655,7 +1641,7 @@ function heroHTML(T) {
       ${chart}
       <div class="chips">${chips}</div>
       ${alloc}
-      ${hasLiab ? `<div class="hero-sub"><span>Assets <b class="num">${money(T.assets)}</b></span><button class="link-btn hero-link" data-action="tab" data-tab="debts">Debts <b class="num neg">${money(-T.liabilities)}</b> ›</button></div>` : ''}
+      ${hasLiab ? `<div class="hero-sub"><span>Assets <b class="num">${money(T.assets)}</b></span><button class="link-btn hero-link" data-action="tab" data-tab="debts">Debts <b class="num${state.ui.hidden.debts ? ' masked' : ' neg'}">${state.ui.hidden.debts ? MASK : money(-T.liabilities)}</b> ›</button></div>` : ''}
       ${earn ? `<div class="hero-sub" id="nw-interest"><span>Interest earned ≈ <b class="num pos">${money(earn, { whole: false })}</b>/mo</span><span>≈ <b class="num">${money(earn * 12, { whole: true })}</b>/yr</span></div>` : ''}
     </section>`;
 }
@@ -2995,7 +2981,8 @@ function openSettings() {
       <div class="section-title">About</div>
       <button type="button" class="btn btn-block" id="s-changelog">What's new · v${APP_VERSION}</button>
       <a class="btn btn-block" id="s-suggest" style="margin-top:8px" href="${suggestionLink()}">💡 Send a suggestion</a>
-      <p class="helptext">Opens your email app with a message to <b>${esc(LEGAL.email)}</b>. Ideas, bugs and questions are all welcome.</p>
+      <p class="helptext">Opens your email app with a message to <b>${esc(CONTACT_EMAIL)}</b>. Ideas, bugs and questions are all welcome.</p>
+      <button type="button" class="btn btn-block" id="s-terms">Terms &amp; privacy</button>
       <p class="helptext">${APP_NAME} is free: no paid plans, ads or in-app purchases. It's a personal record-keeping tool and doesn't give financial, investment or tax advice.</p>
 
       <div class="section-title">Help</div>
@@ -3044,12 +3031,6 @@ function openSettings() {
       <div class="section-title">Danger zone</div>
       <button type="button" class="btn btn-block btn-danger" id="s-erase">Erase all data on this device</button>
 
-      ${LEGAL.ready ? `<div class="section-title">Legal</div>
-      <div class="row">
-        <button type="button" class="btn grow" id="s-terms">Terms of Use</button>
-        <button type="button" class="btn grow" id="s-privacy">Privacy Policy</button>
-      </div>` : ''}
-
       <p class="helptext" style="margin-top:22px;text-align:center">
         v${APP_VERSION} · ${(bytes / 1024).toFixed(1)} KB stored · ${plural(state.trades.length, 'trade')}<br>
         <span id="persist-status"></span><br>
@@ -3083,10 +3064,7 @@ function openSettings() {
       $('#s-help', sheet).addEventListener('click', () => openGuide('help'));
       $('#s-share-guide', sheet).addEventListener('click', () => openGuide('share'));
       $('#s-changelog', sheet).addEventListener('click', openChangelog);
-      if (LEGAL.ready) {
-        $('#s-terms', sheet).addEventListener('click', () => openLegal('terms'));
-        $('#s-privacy', sheet).addEventListener('click', () => openLegal('privacy'));
-      }
+      $('#s-terms', sheet).addEventListener('click', openTerms);
       if (cloud) {
         $('#s-push', sheet).addEventListener('click', async (e) => {
           const b = e.currentTarget; b.disabled = true;
@@ -3593,7 +3571,7 @@ A private tracker for your money, your goals and more, in one place. It's free (
 - **Settings → Net-worth numbers:** show cents or whole dollars.
 
 # Good to know
-${APP_NAME} is a record-keeping tool, not financial advice. The numbers are only as accurate as what you enter.
+${APP_NAME} is a record-keeping tool, not financial advice. The numbers are only as accurate as what you enter. The basic terms and how your data is handled are in **Settings → Terms & privacy**.
 
 # Keep your data safe
 Your data lives only on this device. Use **Settings → Save a backup file** every week or two and keep the file in iCloud Drive or Google Drive, so a lost or new phone doesn't mean lost data. **Restore points** undo mistakes. For step-by-step help, see **How to share & keep data safe** in Settings.`;
@@ -3637,6 +3615,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.3', 'Dec 21, 2026', ['Settings → About → Terms & privacy: the basic terms and how your data is handled, in plain words', 'Questions or problems go to stackbook12@gmail.com (also Settings → Send a suggestion)', 'No more sign-off screen before using the app', 'Hiding amounts on the Debts tab now also hides the debt total on Net Worth']],
   ['2.3.2', 'Dec 21, 2026', ['Stackbook is free for good: no paid plans, ads or in-app purchases (now stated in Settings → About and the Terms)']],
   ['2.3.1', 'Dec 21, 2026', ['New default tab order: Net Worth, Calendar, Goals, Bills, Debts, Workout, Strategy, Trades', 'If you never rearranged your tabs, they move to the new order once; tabs you arranged or switched off stay as you set them', 'Calendar: the Add event button now sits under the selected day in the Day and Month views', 'Settings → About: Send a suggestion opens your email app with a message to us']],
   ['2.3.0', 'Dec 21, 2026', ['New Calendar tab with Day, Month and Year views: tap a date to see what\'s on it', 'Add events with an optional time and notes, one-off or repeating every week, month or year', 'Bills show on their due date every month, with amount and paid status', 'Shows only what\'s scheduled (no repeats of other tabs\' activity); switch it off in Settings → Rearrange tabs like any tab', 'Settings: About (with What\'s new) moved up, above Help']],
@@ -3708,136 +3687,38 @@ function openChangelog() {
 }
 
 /* =============================================================================
-   10e. LEGAL: Terms of Use, Privacy Policy, and first-run acceptance
-   -----------------------------------------------------------------------------
-   DRAFTS pending attorney review. Nothing here is shown to users while
-   LEGAL.ready is false. To go live:
-     1. Fill in every [PLACEHOLDER] below (operator name, contact email, host,
-        effective date) and have a lawyer review TERMS_MD and PRIVACY_MD.
-     2. Set ready: true. The test suite refuses to pass if ready is true while
-        any [PLACEHOLDER] remains.
-     3. Whenever the Terms or Privacy Policy change materially, change
-        `version` so every user is asked to accept again.
+   10e. TERMS & PRIVACY: the basic terms, in plain words (Settings → About).
+   Anyone with a question or problem emails CONTACT_EMAIL (also used by
+   Settings → Send a suggestion). Update TERMS_UPDATED when the text changes.
    ========================================================================== */
-const LEGAL = {
-  ready: false,
-  version: '2026-12-draft',
-  operator: '[OPERATOR NAME]',          // your name or LLC, exactly as registered
-  email: 'stackbook12@gmail.com',       // a dedicated, monitored address for privacy/legal requests
-  host: '[HOSTING PROVIDER]',           // e.g. "Cloudflare, Inc. (Cloudflare Pages)"
-  effective: '[EFFECTIVE DATE]',        // e.g. "January 15, 2027"
-  state: 'New Jersey',                  // governing law
-};
+const CONTACT_EMAIL = 'stackbook12@gmail.com';
+const TERMS_UPDATED = 'December 21, 2026';
 
-/** Any "[...]" placeholders still in the legal texts (must be none before LEGAL.ready). */
-const legalPlaceholders = () => [...new Set(`${TERMS_MD()}\n${PRIVACY_MD()}`.match(/\[[A-Z][A-Z ,.]+\]/g) || [])];
+const TERMS_MD = () => `Last updated: ${TERMS_UPDATED}
 
-const TERMS_MD = () => `Effective date: ${LEGAL.effective}
+${APP_NAME} is free to use. These are the basic terms and how your data is handled. Questions or problems? Email **${CONTACT_EMAIL}** or tap **Settings → Send a suggestion**.
 
-These Terms of Use ("Terms") are an agreement between you and ${LEGAL.operator} ("we", "us") about your use of ${APP_NAME} (the "App"). By using the App you agree to these Terms. If you don't agree, please don't use the App.
+# Terms of use
+- **Free.** There are no fees, paid plans, ads or in-app purchases.
+- **Your own records.** ${APP_NAME} adds up the numbers you enter. It isn't financial, investment, tax or legal advice. Your money and trading decisions are your own, and trading can lose money.
+- **As is.** We work to keep the app running and accurate, but we can't promise it will be free of mistakes or never lose data. Save a backup file now and then.
+- **Losses.** As far as the law allows, we aren't responsible for losses that come from using the app, including trading losses or lost data.
+- **Fair use.** Use the app for yourself. Don't try to break it, and don't copy or resell it.
+- **Changes.** We may update the app and these terms. The latest version is always here.
 
-# 1. Who can use the App
-You must be at least 18 years old and able to form a binding contract. The App is intended for personal, non-commercial use in the United States.
-
-# 2. What the App is, and isn't
-${APP_NAME} is a personal record-keeping tool. You enter your own numbers and notes, and the App adds them up and displays them.
-- **Not advice.** Nothing in the App is financial, investment, tax, legal or accounting advice, or a recommendation to buy or sell any security. Example text, such as the sample trading rules, is for illustration only.
-- **Trading is risky.** Day trading can lose money quickly. You alone are responsible for your financial and trading decisions.
-- **Accuracy.** Totals are only as accurate as what you enter. Check important figures against your official statements.
-
-# 3. Your data and backups
-- Your data is stored on your own device. We do not receive, store or have access to it.
-- **You are responsible for keeping backups.** Deleting the App, clearing your browser's website data, or losing or replacing your device can erase your data permanently.
-- The optional backup to your own GitHub account is provided by GitHub, Inc. under its own terms. You are responsible for your GitHub account, access token and backup passphrase. A forgotten passphrase cannot be recovered by anyone.
-
-# 4. Using the App
-We give you a personal, non-exclusive, non-transferable, revocable license to use the App. You agree not to misuse the App or interfere with how it works, not to copy, sell or redistribute the App or its code except as the law allows, and not to use it for anything unlawful.
-
-# 5. Changes and availability
-The App is free to use. There are no fees, paid plans, ads or in-app purchases. We may change, suspend or discontinue the App or any feature at any time. If we materially change these Terms, we will ask you to review and accept them in the App before you continue using it.
-
-# 6. Disclaimer of warranties
-To the fullest extent permitted by law, the App is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose and non-infringement. We do not promise that the App will be error-free or that data will never be lost.
-
-# 7. Limitation of liability
-To the fullest extent permitted by law, we are not liable for indirect, incidental, special, consequential or punitive damages, or for lost profits, trading losses or lost data, arising from your use of the App. Our total liability for any claim relating to the App is limited to the greater of the amount you paid us for the App in the 12 months before the claim, or $50.
-
-Some states, including New Jersey, limit or do not allow certain warranty disclaimers or limitations of liability. Nothing in these Terms limits any right you have that cannot be limited under applicable law.
-
-# 8. Governing law and disputes
-These Terms are governed by the laws of the State of ${LEGAL.state}, without regard to its conflict-of-law rules. You and we agree to the jurisdiction of the state and federal courts located in ${LEGAL.state}, except that either of us may bring an individual claim in small-claims court where it qualifies.
-
-# 9. Contact
-Questions about these Terms: ${LEGAL.email}`;
-
-const PRIVACY_MD = () => `Effective date: ${LEGAL.effective}
-
-**The short version:** ${APP_NAME} does not collect your data. There are no accounts, ads, analytics, trackers or cookies. What you enter stays on your device.
-
-# What stays on your device
-Everything you enter (account values, debts, bills, goals, trades, notes and settings) is saved in your browser's storage on your device, together with automatic restore points. We cannot see or access it. You can delete it at any time with Settings → Erase all data, or by removing the App and clearing its website data.
-
-# What we collect
-We do not collect, sell, rent or share personal information. The App does not send your data to us, and it contains no third-party analytics, advertising or tracking code.
-
-# Hosting
-The App's files are delivered by ${LEGAL.host}. Like any website host, it may automatically log technical details such as your IP address, browser type and the time of each request in order to deliver and protect the service. Those logs are covered by the host's own privacy policy. We do not use them to identify you.
-
-# Optional features involving others
-- **Cloud backup (GitHub):** if you turn it on, your data is encrypted on your device with your passphrase before it is sent to a private Gist in your own GitHub account. Your access token and passphrase are stored only on your device. GitHub's Privacy Statement applies to your GitHub account. We never receive your data, token or passphrase.
-- **Export and share:** backup files and links go only where you choose to send them.
-
-# Children
-The App is not intended for anyone under 18. We do not knowingly collect personal information from children under 13.
-
-# Do Not Track and privacy signals
-Because the App does not track you, it works the same whether or not your browser sends Do Not Track or Global Privacy Control signals.
-
-# Your privacy rights
-Depending on where you live (for example California or New Jersey), you may have rights to know about, access, correct or delete personal information a business holds about you. We do not hold personal information about App users, but you can contact us at ${LEGAL.email} with any request or question, and we will respond as required by law.
-
-# Security
-Your data is protected by your device's own security. The optional PIN is a privacy screen, not encryption, so keep your device locked with a passcode.
-
-# Changes to this policy
-If we change this policy, we will update the effective date. For material changes, we will ask you to review the updated policy in the App.
+# Privacy
+- **Your data stays on your phone.** Everything you enter is saved on this device. We never receive it, see it or sell it.
+- **No accounts, ads or tracking.** No sign-up, no analytics and no tracking cookies.
+- **Backups are yours.** Backup files go only where you save them. The optional GitHub backup is encrypted on your phone first and goes to your own GitHub account.
+- **Hosting.** The app's files are served by Cloudflare, which may keep basic technical logs (like IP addresses) to deliver and protect the site.
+- **Deleting your data.** Settings → Erase all data, or remove the app and clear its website data.
+- **Emails.** If you email us, we only use your address to reply.
 
 # Contact
-${LEGAL.operator} · ${LEGAL.email}`;
+Email **${CONTACT_EMAIL}**, or tap **Settings → Send a suggestion**.`;
 
-function openLegal(which) {
-  const terms = which === 'terms';
-  openSheet({ title: terms ? 'Terms of Use' : 'Privacy Policy', body: `<div class="md guide">${renderMarkdown(terms ? TERMS_MD() : PRIVACY_MD())}</div>` });
-}
-
-const needsConsent = () => LEGAL.ready && (!state.settings.consent || state.settings.consent.version !== LEGAL.version);
-
-/** One-time "18+ and I agree" screen; shown again whenever LEGAL.version changes. */
-function showConsentIfNeeded() {
-  if (!needsConsent()) return;
-  const el = $('#consent');
-  const updated = !!state.settings.consent;
-  el.innerHTML = `
-    <div class="consent-inner" role="dialog" aria-modal="true" aria-labelledby="consent-title">
-      <h2 id="consent-title">${updated ? 'Updated terms' : `Welcome to ${APP_NAME}`}</h2>
-      <p class="muted">${updated ? 'Our Terms of Use or Privacy Policy changed. Please review them and accept to keep using the app.' : 'A private tracker for your net worth, bills, debts, goals and trading. Your data stays on this device.'}</p>
-      <details><summary>Read the Terms of Use</summary><div class="md">${renderMarkdown(TERMS_MD())}</div></details>
-      <details><summary>Read the Privacy Policy</summary><div class="md">${renderMarkdown(PRIVACY_MD())}</div></details>
-      <label class="consent-check"><input type="checkbox" id="consent-box">
-        <span>I'm 18 or older, and I agree to the Terms of Use and Privacy Policy. I understand ${APP_NAME} is not financial advice.</span></label>
-      <button type="button" class="btn btn-primary btn-block" id="consent-ok" disabled>Continue</button>
-    </div>`;
-  el.hidden = false;
-  document.body.classList.add('is-consent');
-  const box = $('#consent-box', el), ok = $('#consent-ok', el);
-  box.addEventListener('change', () => { ok.disabled = !box.checked; });
-  ok.addEventListener('click', () => {
-    if (!box.checked) return;
-    state.settings.consent = { version: LEGAL.version, at: new Date().toISOString() };
-    save();
-    el.hidden = true; el.innerHTML = '';
-    document.body.classList.remove('is-consent');
-  });
+function openTerms() {
+  openSheet({ title: 'Terms & privacy', body: `<div class="md guide">${renderMarkdown(TERMS_MD())}</div>` });
 }
 
 /* =============================================================================
@@ -4249,7 +4130,6 @@ function registerServiceWorker() {
 applyTheme();
 render();
 if (state.settings.pinHash) showLock();
-showConsentIfNeeded();
 registerServiceWorker();
 snapshotDaily();
 // Upload anything that didn't make it to the cloud last time (e.g. we were offline)

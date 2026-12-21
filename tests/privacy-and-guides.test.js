@@ -43,6 +43,13 @@ const MONEY = /\$\s?\d/;
   await tab('debts'); await p.click('#btn-hide');
   const debtsView = await view();
   assert(debtsView.includes('−$1,200.00') && debtsView.includes('$ ••••••'), 'Debts shown, but its net-worth figure stays hidden while Net Worth is hidden');
+  // and the other way round: debts hidden on the Debts tab → hidden on Net Worth too
+  await p.click('#btn-hide'); await tab('networth'); await p.click('#btn-hide');
+  const hero = (await p.textContent('#view .hero')).replace(/\s+/g, ' ');
+  assert(hero.includes('Debts $ ••••••') && !hero.includes('1,200') && hero.includes('$45,250.75') && (await p.textContent('#nw-total')).trim() === '$44,050.75', 'Debts hidden → the debt total on Net Worth is hidden too (assets and net worth still shown)');
+  await tab('debts'); await p.click('#btn-hide'); await tab('networth');
+  assert((await p.textContent('#view .hero')).includes('−$1,200.00'), 'showing Debts again shows the debt total on Net Worth');
+  await p.click('#btn-hide'); await tab('debts');
   // editing still works while hidden
   await tab('networth'); await p.click('.item:has-text("Checking")');
   assert(await p.inputValue('#f-value') === '5250.75', 'editing still works while hidden');
