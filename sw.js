@@ -9,7 +9,7 @@
  * When you deploy changes, bump VERSION below. The browser sees sw.js changed,
  * installs the new worker, pre-caches the new files and deletes old caches.
  * ========================================================================== */
-const VERSION = 'v2.3.4';
+const VERSION = 'v2.3.5';
 const CACHE = `networth-${VERSION}`;
 
 // App shell: everything needed to run offline.
@@ -43,7 +43,7 @@ self.addEventListener('activate', (event) => {
 });
 
 // Safari refuses to show a navigation response that was redirected
-// (e.g. /repo -> /repo/ on GitHub Pages). Re-wrap such responses.
+// (e.g. /index.html -> / on Cloudflare Pages). Re-wrap such responses.
 async function clean(res) {
   if (!res || !res.redirected) return res;
   const body = await res.blob();

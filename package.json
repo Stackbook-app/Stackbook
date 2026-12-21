@@ -1,7 +1,8 @@
 {
-  "name": "networth-tracker",
-  "version": "2.3.4",
+  "name": "stackbook",
+  "version": "2.3.5",
   "private": true,
+  "license": "MIT",
   "description": "Stackbook: free, private, offline net-worth, bills, debts, goals and day-trading tracker (PWA). The app itself is plain static files; this file only exists to run the automated tests.",
   "scripts": {
     "build": "node scripts/build-site.js",
