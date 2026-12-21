@@ -21,6 +21,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     await p.click('[data-action=settings]'); await p.waitForTimeout(300);
     assert(await p.locator('#s-terms').count() === 0, 'not ready: no Legal section in Settings');
     assert((await p.textContent('.sheet')).includes("doesn't give financial, investment or tax advice"), 'not-financial-advice note in Settings');
+    assert((await p.textContent('.sheet')).includes('Stackbook is free: no paid plans, ads or in-app purchases.'), 'Settings → About says the app is free');
     await p.keyboard.press('Escape');
   }
   await p.click('.tab[data-tab=strategy]');
@@ -34,6 +35,9 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(await p.isDisabled('#consent-ok'), 'Continue disabled until the box is ticked');
   const terms = await p.evaluate(() => TERMS_MD());
   assert(terms.includes('18 years old') && terms.includes('State of New Jersey') && terms.includes('Not advice'), 'Terms: 18+, New Jersey law, not advice');
+  assert(terms.includes('The App is free to use. There are no fees, paid plans, ads or in-app purchases.'), 'Terms say the app is free (no fees, paid plans, ads or in-app purchases)');
+  const page = await p.content();
+  assert(!/currently free|paid plan(?!s, ads)|premium|subscription plan/i.test(page.replace(/no paid plans/gi, '')), 'nothing in the app suggests a future paid version');
   const privacy = await p.evaluate(() => PRIVACY_MD());
   assert(privacy.includes('does not collect your data') && privacy.includes('under 13') && privacy.includes('Global Privacy Control'), 'Privacy: no collection, children, privacy signals');
   await p.click('#consent summary >> nth=0');

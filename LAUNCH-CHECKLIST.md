@@ -1,4 +1,6 @@
-# Going public: Phase 0 checklist (free version)
+# Going public: launch checklist
+
+Stackbook is free and stays free: no paid plans, ads or in-app purchases.
 
 Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 
@@ -16,7 +18,7 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 - ✅ Draft **Terms of Use** and **Privacy Policy** plus a one-time "I'm 18+ and I agree" screen, **switched off** until filled in and reviewed (`LEGAL` in `index.html`, section 10e). A test blocks going live while any `[PLACEHOLDER]` remains.
 - ✅ **Publishing step:** `npm run build` puts only the app's files in `_site/`. README, checklists, tests, license and package files are never on the website.
 - ✅ **Security headers** (`_headers`): Content-Security-Policy, no framing by other sites, no referrer, camera/mic/location off, HTTPS-only, always-fresh updates, and `no-transform` so Cloudflare can't add its analytics script to the page
-- ✅ Automated tests (426 checks in 16 suites) run against the published site with those headers, on every push (repo → **Actions**)
+- ✅ Automated tests (429 checks in 16 suites) run against the published site with those headers, on every push (repo → **Actions**)
 - ✅ `LICENSE` (all rights reserved) and `SECURITY.md`
 
 ## Your steps, in this order
@@ -41,7 +43,7 @@ Bought at Cloudflare Registrar. 👤 Keep **auto-renew** on, and confirm the reg
 From then on, every push to `main` in this repo redeploys the site automatically.
 
 ### 4. 👤⚖️ Finish the legal pages
-1. Send **"Stackbook: Legal review for public launch and paid plans"** to a New Jersey tech/startup lawyer. Ask for a flat fee covering questions Q1–Q9 first.
+1. Send the legal review document to a New Jersey tech/startup lawyer, and ask for a flat fee to review the Terms of Use and Privacy Policy for a **free** app (no payments, no accounts, data kept on the user's device).
 2. Tell Claude the operator name, hosting provider ("Cloudflare, Inc."), effective date and the lawyer's changes. Claude fills in `LEGAL` and `LICENSE` and switches the legal pages on.
 
 ### 5. 👤 Move people from the old link
