@@ -104,6 +104,18 @@ WORKOUT
     "Skip day" marks a day you didn't make it to the gym.
   - "Add notes" at the bottom of a day keeps notes for that day.
 
+CALENDAR
+  Only what's scheduled: your own events and your bills' due dates.
+  - Day, Month or Year view (buttons at the top). Tap a date to see
+    what's on it; the arrows move a day, month or year; "Today"
+    jumps back.
+  - "+ Add event": a title, the date, an optional time, whether it
+    repeats (every week, month or year) and notes. Great for
+    birthdays, renewals, appointments and pay days.
+  - Bills appear every month on their due day, with the amount and
+    whether they're paid. Tap one to open it.
+  - Tap an event to change or delete it.
+
 EYE BUTTON: top right of every money tab
   Tap it to hide every dollar amount on that tab as "$ ••••••", even
   dollar figures you typed into notes or goals. Each tab remembers its
@@ -113,7 +125,7 @@ SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
   "How to use this app" (a built-in guide), dark/light mode (or Auto to
   match your phone), "Customize appearance" (pure black background,
   accent color, bigger text),
-  "Rearrange tabs" (change the order of the 7 buttons along the bottom,
+  "Rearrange tabs" (change the order of the 8 buttons along the bottom,
   or switch off the ones you don't use; their data is kept),
   backups (see below), "Share this app with a friend", "How to share &
   keep data safe" (these steps, ready to send), an optional PIN lock,

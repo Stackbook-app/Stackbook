@@ -1,6 +1,6 @@
 # Stackbook: Net Worth & Trading Tracker (PWA)
 
-A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L and workouts.
+A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L, workouts and a calendar.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
 **Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
@@ -18,8 +18,9 @@ It's 100% client-side: no server of its own, no tracking. Data lives on your dev
 | **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
 | **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional interest rate (APR) and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
 | **Workout** | A daily exercise log. Type the exercise, choose **Sets & reps** (sets, reps, weight) or **Time & distance** (minutes, miles), tap **Add to today**. A name used before fills in last time's numbers. A Mon–Sun strip picks the day (dot = trained, dash = skip day) and the arrows change week; weekly totals show days trained, sets, pounds lifted, minutes and miles. Tap an exercise to edit, move or delete it. An empty day can **Copy** the same weekday from last week or be ticked as a **Skip day**; **Add notes** keeps notes for any day. |
+| **Calendar** | Only what's scheduled: your own events and your bills' due dates. **Day / Month / Year** views; tap a date to see what's on it, arrows move a day/month/year, **Today** jumps back. **+ Add event**: title, date, optional time, repeats (never, weekly, monthly, yearly; the 31st or Feb 29 falls on a short month's last day) and notes. Bills show monthly on their due day with amount and paid status (only while the Bills tab is on). Year view highlights event days. It doesn't repeat other tabs' activity (value updates, trades, workouts). |
 
-Every money tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a theme (Auto to match the phone, Dark or Light), **Customize appearance** (pure black background, 7 accent colors, text size), cents or whole dollars, **Rearrange tabs** (bottom-bar order, and on/off switches to hide tabs you don't use), **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
+Every money tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a theme (Auto to match the phone, Dark or Light), **Customize appearance** (pure black background, 7 accent colors, text size), cents or whole dollars, **Rearrange tabs** (bottom-bar order, and on/off switches to hide tabs you don't use); **About** (What's new) sits near the top, **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 
@@ -88,12 +89,12 @@ One hosted copy can serve any number of people, and each person's data stays sep
 
 ## 6. Updating after you edit the code
 
-Bump `VERSION` in `sw.js` (e.g. `v2.2.1` → `v2.3.0`) every time you deploy.
+Bump `VERSION` in `sw.js` (e.g. `v2.3.0` → `v2.4.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
 
-**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (355 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (417 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
 
 - **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`) with the release date written like `Dec 21, 2026` (a test checks the format), bump `APP_VERSION`, `VERSION` in `sw.js` and `version` in `package.json`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 
