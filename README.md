@@ -3,7 +3,7 @@
 A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L, workouts and a calendar.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
-**Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
+**Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.3 in the public `networth-tracker` repo, now archived) stays up and tells people the app has moved. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
 
 **Going public?** Follow [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
