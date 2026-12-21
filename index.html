@@ -106,6 +106,7 @@
   --warn: #fbbf24;
   --radius: 16px;
   --shadow: 0 10px 40px rgba(0,0,0,.45);
+  --sat: env(safe-area-inset-top, 0px); /* height of the iPhone status bar area */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -409,14 +410,15 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
   position: fixed; left: 0; right: 0; z-index: 51;
   bottom: var(--kb, 0px);
   max-width: 640px; margin: 0 auto;
-  max-height: calc(var(--vvh, 100vh) - 30px);
+  max-height: calc(var(--vvh, 100vh) - var(--sat) - 16px); /* stay below the status bar */
   overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: var(--shadow);
   padding: 6px 18px calc(18px + env(safe-area-inset-bottom));
   animation: up .28s cubic-bezier(.2,.8,.2,1);
 }
 .grip { width: 40px; height: 5px; border-radius: 9px; background: var(--border); margin: 4px auto 6px; }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  position: sticky; top: -6px; z-index: 2; background: var(--surface); padding: 4px 0 6px; box-shadow: 0 1px 0 var(--border); }
 .sheet-head h2 { margin: 0; font-size: 1.15rem; font-weight: 720; }
 .sheet-head .icon-btn { margin-right: -10px; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
@@ -560,7 +562,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.9.1';
+const APP_VERSION    = '1.9.2';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -2813,6 +2815,7 @@ With cloud backup on, you can restore after any of these.
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['1.9.2', 'Dec 2026', ['Fixed: long panels (like Settings) no longer slide under the iPhone status bar and get blurred', 'Panel titles and the close button stay visible while you scroll']],
   ['1.9.1', 'Dec 2026', ['Help moved below Appearance in Settings']],
   ['1.9.0', 'Dec 2026', ['Eye button on every tab: hides dollar amounts on that tab (each tab remembers its own setting)',
     'Settings → How to use this app, a built-in guide', 'Settings → How to share & keep data safe, a guide you can send to friends', 'This changelog']],
