@@ -655,7 +655,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.2.0';
+const APP_VERSION    = '2.2.1';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -1434,7 +1434,7 @@ function openTabOrderSheet() {
   });
 }
 
-/** Light or dark right now ("Match phone" follows the phone's own setting). */
+/** Light or dark right now ("Auto" follows the phone's own setting). */
 const prefersLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 const effectiveTheme = () => (state.settings.theme === 'auto' ? (prefersLight && prefersLight.matches ? 'light' : 'dark') : state.settings.theme);
 
@@ -1462,7 +1462,8 @@ function openAppearanceSheet() {
     body: `
       <p class="helptext" style="margin:0 0 12px">Changes apply right away and are saved on this device.</p>
       <div class="section-title">Theme</div>
-      ${segHTML('theme', [['auto', 'Match phone'], ['dark', 'Dark'], ['light', 'Light']], st.theme)}
+      ${segHTML('theme', [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']], st.theme)}
+      <p class="helptext" style="margin:6px 0 0">Auto follows your phone's light or dark setting.</p>
       <div class="setting-row look-row">
         <span><b>Pure black background</b><small>For dark mode. Looks sharp and saves battery on iPhone screens.</small></span>
         <button type="button" class="tab-switch" role="switch" id="look-black" aria-checked="${st.black}" aria-label="Pure black background"><span class="knob" aria-hidden="true"></span></button>
@@ -3340,6 +3341,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.2.1', 'Dec 21, 2026', ['Appearance: the "Match phone" theme is now called Auto (same as in Settings), so it fits on one line at bigger text sizes']],
   ['2.2.0', 'Dec 21, 2026', ['Customize appearance (Settings, above Rearrange tabs): Match phone, Dark or Light theme', 'Pure black background for dark mode', 'Seven accent colors for buttons, links and highlights', 'Text size: Standard, Large or Larger', 'Settings → Theme now has Auto (matches your phone)']],
   ['2.1.0', 'Dec 21, 2026', ['New Workout tab: log each day\'s exercises with sets, reps and weight, or time and distance', 'Week view with daily dots and weekly totals (days trained, sets, pounds lifted, minutes, miles)', 'Names you\'ve used before fill in last time\'s numbers; copy a day from last week in one tap', 'Mark a skip day, and add notes at the end of any day', 'Interest rates on savings: add an APY to any account and Net Worth shows the interest earned per month', 'Debts without an interest rate show "Add APR" as a reminder', 'Hide tabs you don\'t use: Settings → Rearrange tabs has an on/off switch for each tab']],
   ['2.0.1', 'Dec 21, 2026', ['Stackbook has its own web address: stackbook.us.com']],
