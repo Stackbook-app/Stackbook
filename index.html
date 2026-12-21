@@ -5,11 +5,11 @@
 ================================================================================
 
   WHAT IT IS
-    A personal app with eight tabs: Net Worth, Strategy (your trading rules),
-    Trades (a day-trade P&L log), Goals (checklists: Goals, To do, or your own),
-    Bills (monthly bills checklist), Debts (each debt as a line,
-    subtracted from net worth), Workout (a daily exercise log) and Calendar
-    (your events plus bill due dates). Everything is stored in this browser's localStorage.
+    A personal app with eight tabs: Net Worth, Calendar (your events plus bill
+    due dates), Goals (checklists: Goals, To do, or your own), Bills (monthly
+    bills checklist), Debts (each debt as a line, subtracted from net worth),
+    Workout (a daily exercise log), Strategy (your trading rules) and Trades
+    (a day-trade P&L log). Everything is stored in this browser's localStorage.
     There is no server, no account and no network call for your data.
 
   FILES
@@ -207,6 +207,7 @@ main {
 .btn-danger { color: var(--neg); }
 .btn-danger-solid { background: #dc2626; border-color: transparent; color: #fff; }
 .btn-block { width: 100%; }
+a.btn { text-decoration: none; }
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: .85rem; border-radius: 10px; }
 .grow { flex: 1; }
 .icon-btn {
@@ -423,6 +424,7 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 .cal-nav { display: flex; align-items: center; gap: 4px; margin: 0 -10px; }
 .cal-title { flex: 1; text-align: center; margin: 0; font-size: 1.12rem; font-weight: 750; }
 .cal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cal-add-btn { margin-top: 12px; }
 .cal-month { padding: 12px 10px; }
 .cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .cal-dow span { text-align: center; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); padding-bottom: 6px; }
@@ -695,7 +697,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.3.0';
+const APP_VERSION    = '2.3.1';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -706,7 +708,10 @@ const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
 const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
 const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts', workout: 'Workout', calendar: 'Calendar' };
-const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout', 'calendar']; // bottom bar, left → right
+// Bottom bar, left → right. New tabs go at the end of this list (and so at the end of everyone's bar).
+const TAB_ORDER_DEFAULT = ['networth', 'calendar', 'goals', 'bills', 'debts', 'workout', 'strategy', 'trades'];
+// The default before v2.3.1. Saved orders that were never changed from it move to the new default once (ui.tabOrderV).
+const TAB_ORDER_OLD_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout', 'calendar'];
 const NO_MONEY_TABS = ['workout']; // tabs without dollar amounts: no eye button
 /* Appearance (Settings → Customize appearance). Each accent: [name, button color (white text ≥4.5:1),
    link color on dark/black backgrounds, link color on light backgrounds]. All pass WCAG AA. */
@@ -842,7 +847,7 @@ function cyrb53(str, seed = 0) {
                     minutes, distance (mi), notes }]   // one exercise on one day; unused numbers are null
      workoutDays: [{ date, skipped, notes }]       // per-day extras on the Workout tab: skip day, day notes
      calendarEvents: [{ id, date, title, time: 'HH:MM'|'' (all day), repeat: 'none'|'weekly'|'monthly'|'yearly', notes }]
-     ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabsOff: [tab…] }
+     ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabOrderV, tabsOff: [tab…], calView }
    }
    ========================================================================== */
 const DEFAULT_STRATEGY = [
@@ -878,7 +883,7 @@ function defaultState() {
     workouts: [],
     workoutDays: [],
     calendarEvents: [],
-    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabsOff: [], calView: 'month' },
+    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabOrderV: 2, tabsOff: [], calView: 'month' },
   };
 }
 
@@ -1034,8 +1039,12 @@ function normalizeState(s) {
       // Any valid tabs in the saved order first, then any missing ones (e.g. tabs added in a later version)
       tabOrder: (() => {
         const saved = Array.isArray(s.ui?.tabOrder) ? s.ui.tabOrder.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
+        // One time only: an order still on the old default (never rearranged) moves to the new default.
+        // Orders people arranged themselves are kept; tabs they don't have yet are added at the end.
+        if (!(s.ui?.tabOrderV >= 2) && [...saved, ...TAB_ORDER_OLD_DEFAULT.filter((k) => !saved.includes(k))].join() === TAB_ORDER_OLD_DEFAULT.join()) return [...TAB_ORDER_DEFAULT];
         return [...saved, ...TAB_ORDER_DEFAULT.filter((k) => !saved.includes(k))];
       })(),
+      tabOrderV: 2,
       // Tabs switched off in Settings → Rearrange tabs (hidden from the bottom bar; data kept). Never all of them.
       calView: CAL_VIEWS.includes(s.ui?.calView) ? s.ui.calView : 'month',
       tabsOff: (() => {
@@ -1525,6 +1534,12 @@ function applyTheme() {
   $('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f2f4f7' : root.dataset.black === '1' ? '#000000' : '#0a0e13');
 }
 if (prefersLight) prefersLight.addEventListener('change', () => { if (state.settings.theme === 'auto') applyTheme(); });
+
+/** Where suggestions go: an email the user writes in their own mail app (the app itself sends nothing). */
+function suggestionLink() { // same address as the Terms/Privacy contact (LEGAL.email)
+  const body = `Hi! Here's my suggestion for ${APP_NAME}:\n\n\n\n(App version ${APP_VERSION})`;
+  return `mailto:${LEGAL.email}?subject=${encodeURIComponent(`${APP_NAME} suggestion (v${APP_VERSION})`)}&body=${encodeURIComponent(body)}`;
+}
 
 /** Settings → "Customize appearance…": theme, pure black, accent color, text size. Changes apply right away. */
 function openAppearanceSheet() {
@@ -2593,7 +2608,7 @@ function calendarAgendaHTML(day) {
       <header class="cat-head"><h2 class="cat-name">${day === today ? 'Today · ' : ''}${fmtDate(day, { weekday: 'long', month: 'short', day: 'numeric', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</h2>
         <span class="cat-total muted small">${n ? plural(n, 'item') : ''}</span></header>
       ${rows ? `<ul class="items">${rows}</ul>` : '<p class="empty-cat">Nothing scheduled.</p>'}
-      <button type="button" class="add-row" data-action="cal-add">${ICON.plus} Add event on ${label}</button>
+      <button type="button" class="btn btn-primary btn-block cal-add-btn" data-action="cal-add">${ICON.plus} Add event on ${label}</button>
     </section>`;
 }
 
@@ -2658,10 +2673,10 @@ function viewCalendar() {
         <h2 class="cal-title">${esc(title)}</h2>
         <button type="button" class="icon-btn" data-action="cal-nav" data-dir="1" aria-label="Next ${unit}">${ICON.right}</button>
       </div>
-      <div class="cal-actions">
+      ${atToday && view !== 'year' ? '' : `<div class="cal-actions">
         ${atToday ? '' : '<button type="button" class="btn btn-sm" data-action="cal-today">Today</button>'}
-        <button type="button" class="btn btn-sm btn-primary" data-action="cal-add">${ICON.plus} Add event</button>
-      </div>
+        ${view === 'year' ? `<button type="button" class="btn btn-sm btn-primary" data-action="cal-add">${ICON.plus} Add event</button>` : ''}
+      </div>`}
     </section>
     ${body}`;
 }
@@ -2979,6 +2994,8 @@ function openSettings() {
 
       <div class="section-title">About</div>
       <button type="button" class="btn btn-block" id="s-changelog">What's new · v${APP_VERSION}</button>
+      <a class="btn btn-block" id="s-suggest" style="margin-top:8px" href="${suggestionLink()}">💡 Send a suggestion</a>
+      <p class="helptext">Opens your email app with a message to <b>${esc(LEGAL.email)}</b>. Ideas, bugs and questions are all welcome.</p>
       <p class="helptext">${APP_NAME} is a personal record-keeping tool. It doesn't give financial, investment or tax advice.</p>
 
       <div class="section-title">Help</div>
@@ -3559,16 +3576,17 @@ A private tracker for your money and your trading, in one place. It's free, work
 
 # The tabs
 - **Net Worth:** your total, everything you own minus everything you owe (from Debts). Tap any line to update its value; the date updates itself. Add an **interest rate (APY)** to savings accounts to see the interest they earn each month. **+ Add account** adds a line, **Reorder** moves lines, and the **⋯** menu renames, moves or deletes a section. **+ Add category** makes a new section. The chart builds itself, one point for each day you change something.
-- **Strategy:** your trading playbook. Tap **Edit**, type, and it saves as you go. Lines starting with \`- [ ]\` become tick boxes; **Reset checkboxes** clears them for the next day.
-- **Trades:** log a day trade in seconds: ticker, Long/Short, Gain/Loss, amount, **Add**. See today, this week, this month and all-time P&L, plus your win rate. Tap a trade to edit or delete it.
+- **Calendar:** your events and your bills' due dates, in **Day**, **Month** or **Year** view. Tap a date to see what's on it; the arrows move a day, month or year, and **Today** jumps back. **Add event** (under the selected day; at the top in Year view) adds one-off or repeating events (every week, month or year), with an optional time and notes. Tap an event to edit or delete it, or a bill to open it. Bills show only while the Bills tab is on.
 - **Goals:** checklists, **Goals** and **To do** (add more with **+ Add list**). Tick an item off and it moves to Achieved/Done with the date. **Reorder** moves items; the **⋯** menu moves, renames or clears a list.
 - **Bills:** monthly bills with due day and autopay. Tap the circle when paid; everything resets on the 1st. Autopay bills tick themselves off on the due date.
 - **Debts:** one line per debt, name and balance, then **+**. Tap a debt to add its interest rate (APR) and minimum payment; the tab shows the average APR and the interest it costs each month. **Reorder** arranges them. Debts are subtracted from your net worth automatically.
 - **Workout:** log each day's exercises. Type the exercise, pick **Sets & reps** (sets, reps, weight) or **Time & distance** (minutes, miles), then **Add**. Type a name you've used before and last time's numbers fill in. Tap a day in the week strip to see or log that day; the arrows change week, and the week's totals are at the top. Tap an exercise to edit, move or delete it. An empty day can **Copy** the same day from last week, or be ticked as a **Skip day** (shown as a dash). **Add notes** at the bottom of a day keeps notes for that day.
-- **Calendar:** your events and your bills' due dates, in **Day**, **Month** or **Year** view. Tap a date to see what's on it; the arrows move a day, month or year, and **Today** jumps back. **+ Add event** adds one-off or repeating events (every week, month or year), with an optional time and notes. Tap an event to edit or delete it, or a bill to open it. Bills show only while the Bills tab is on.
+- **Strategy:** your trading playbook. Tap **Edit**, type, and it saves as you go. Lines starting with \`- [ ]\` become tick boxes; **Reset checkboxes** clears them for the next day.
+- **Trades:** log a day trade in seconds: ticker, Long/Short, Gain/Loss, amount, **Add**. See today, this week, this month and all-time P&L, plus your win rate. Tap a trade to edit or delete it.
 
 # Handy buttons
 - **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting. (Workout has no dollar amounts, so no eye.)
+- **Settings → Send a suggestion:** opens your email app with a message to us. Ideas and bug reports welcome.
 - **Settings → Customize appearance:** theme (match your phone, dark or light), a pure black background, an accent color and a bigger text size.
 - **Settings → Rearrange tabs:** change the order of the bottom buttons, or switch off the ones you don't use (their data is kept).
 - **Settings → Set a PIN:** asks for a PIN whenever the app opens.
@@ -3619,6 +3637,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.1', 'Dec 21, 2026', ['New default tab order: Net Worth, Calendar, Goals, Bills, Debts, Workout, Strategy, Trades', 'If you never rearranged your tabs, they move to the new order once; tabs you arranged or switched off stay as you set them', 'Calendar: the Add event button now sits under the selected day in the Day and Month views', 'Settings → About: Send a suggestion opens your email app with a message to us']],
   ['2.3.0', 'Dec 21, 2026', ['New Calendar tab with Day, Month and Year views: tap a date to see what\'s on it', 'Add events with an optional time and notes, one-off or repeating every week, month or year', 'Bills show on their due date every month, with amount and paid status', 'Shows only what\'s scheduled (no repeats of other tabs\' activity); switch it off in Settings → Rearrange tabs like any tab', 'Settings: About (with What\'s new) moved up, above Help']],
   ['2.2.1', 'Dec 21, 2026', ['Appearance: the "Match phone" theme is now called Auto (same as in Settings), so it fits on one line at bigger text sizes']],
   ['2.2.0', 'Dec 21, 2026', ['Customize appearance (Settings, above Rearrange tabs): Match phone, Dark or Light theme', 'Pure black background for dark mode', 'Seven accent colors for buttons, links and highlights', 'Text size: Standard, Large or Larger', 'Settings → Theme now has Auto (matches your phone)']],

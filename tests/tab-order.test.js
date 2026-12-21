@@ -15,42 +15,56 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     const tabs = [...document.querySelectorAll('.tabbar .tab')].map((t) => { const r = t.getBoundingClientRect(); const cs = getComputedStyle(t); return `${Math.round(r.width)}x${Math.round(r.height)}@${cs.fontSize}`; });
     return `bar ${Math.round(bar.top)}/${Math.round(bar.height)} | ${tabs.join(' ')}`;
   });
-  assert(await order() === 'networth,strategy,trades,goals,bills,debts,workout,calendar', 'default order (Workout, then Calendar, added at the end)');
+  assert(await order() === 'networth,calendar,goals,bills,debts,workout,strategy,trades', 'default order: Net Worth, Calendar, Goals, Bills, Debts, Workout, Strategy, Trades');
   const geoBefore = await geometry();
   await p.screenshot({ path: `${OUT}/a0-bar-before.png`, clip: { x: 0, y: 600, width: 390, height: 64 } });
 
   await p.click('[data-action=settings]'); await p.click('#s-tabs');
   await p.screenshot({ path: `${OUT}/a1-tab-sheet.png` });
   // Move Debts to 2nd position, Goals to the far right
-  for (let k = 0; k < 4; k++) await p.click('#tab-order button[data-k=debts][data-dir="-1"]');
-  for (let k = 0; k < 3; k++) await p.click('#tab-order button[data-k=goals][data-dir="1"]');
-  assert(await order() === 'networth,debts,strategy,trades,bills,workout,calendar,goals', 'bar re-ordered live: ' + await order());
+  for (let k = 0; k < 3; k++) await p.click('#tab-order button[data-k=debts][data-dir="-1"]');
+  for (let k = 0; k < 4; k++) await p.click('#tab-order button[data-k=goals][data-dir="1"]');
+  assert(await order() === 'networth,debts,calendar,bills,workout,strategy,trades,goals', 'bar re-ordered live: ' + await order());
   assert(await p.isDisabled('#tab-order button[data-k=networth][data-dir="-1"]') && await p.isDisabled('#tab-order button[data-k=goals][data-dir="1"]'), 'end arrows disabled');
   await p.click('.sheet [data-close].icon-btn');
   assert(await geometry() === geoBefore, 'tab bar looks identical (same sizes/position/font): ' + geoBefore);
   await p.screenshot({ path: `${OUT}/a2-bar-after.png`, clip: { x: 0, y: 600, width: 390, height: 64 } });
 
   await p.reload(); await p.waitForSelector('.hero');
-  assert(await order() === 'networth,debts,strategy,trades,bills,workout,calendar,goals', 'order kept after reopening');
+  assert(await order() === 'networth,debts,calendar,bills,workout,strategy,trades,goals', 'order kept after reopening');
   await p.click('.tab[data-tab=debts]');
   assert((await p.textContent('#title')) === 'Debts' && (await p.getAttribute('.tab[data-tab=debts]', 'aria-selected')) === 'true', 'tabs still switch correctly');
   // Older saved data without tabOrder / with junk → safe default
   const fixed = await p.evaluate(() => [normalizeState({}).ui.tabOrder.join(), normalizeState({ ui: { tabOrder: ['debts', 'bogus', 'debts'] } }).ui.tabOrder.join()]);
-  assert(fixed[0] === 'networth,strategy,trades,goals,bills,debts,workout,calendar', 'older backups get the original order');
-  assert(fixed[1] === 'debts,networth,strategy,trades,goals,bills,workout,calendar', 'bad saved order is repaired, no tab lost');
-  const v2 = await p.evaluate(() => normalizeState({ ui: { tabOrder: ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts'] } }).ui.tabOrder.join());
-  assert(v2 === 'networth,strategy,trades,goals,bills,debts,workout,calendar', 'saved v2.0 order gets Workout and Calendar added at the end');
+  assert(fixed[0] === 'networth,calendar,goals,bills,debts,workout,strategy,trades', 'data without an order gets the default order');
+  assert(fixed[1] === 'debts,networth,calendar,goals,bills,workout,strategy,trades', 'bad saved order is repaired, no tab lost');
+  // ---- Upgrading people who already use the app
+  const up = await p.evaluate(() => {
+    const ord = (ui) => normalizeState({ ui }).ui.tabOrder.join();
+    const old = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout', 'calendar'];
+    return {
+      untouched: ord({ tabOrder: old }), untouchedOlder: ord({ tabOrder: old.slice(0, 6) }), untouchedV22: ord({ tabOrder: old.slice(0, 7) }),
+      custom: ord({ tabOrder: ['strategy', 'networth', 'trades', 'goals', 'bills', 'debts'] }),
+      chosenLater: ord({ tabOrder: old, tabOrderV: 2 }),
+      off: normalizeState({ ui: { tabOrder: old, tabsOff: ['trades', 'strategy'] } }).ui.tabsOff.join(),
+      once: normalizeState(normalizeState({ ui: { tabOrder: old } })).ui.tabOrderV,
+    };
+  });
+  assert(up.untouched === 'networth,calendar,goals,bills,debts,workout,strategy,trades' && up.untouchedOlder === up.untouched && up.untouchedV22 === up.untouched, 'never rearranged (v2.0 – v2.3 default) → moves to the new default');
+  assert(up.custom === 'strategy,networth,trades,goals,bills,debts,calendar,workout', 'an order someone arranged is kept; new tabs are added at the end');
+  assert(up.chosenLater === 'networth,strategy,trades,goals,bills,debts,workout,calendar' && up.once === 2, 'the move happens once: choosing the old order later is respected');
+  assert(up.off === 'trades,strategy', 'switched-off tabs stay off after the move');
   // ---- Switch tabs off and on
   const visible = () => p.$$eval('.tabbar .tab', (e) => e.filter((x) => !x.hidden).map((x) => x.dataset.tab).join(','));
   await p.click('[data-action=settings]'); await p.click('#s-tabs');
   await p.click('#tab-order button[data-show=strategy]'); await p.click('#tab-order button[data-show=debts]');
-  assert(await visible() === 'networth,trades,bills,workout,calendar,goals', 'switched-off tabs leave the bottom bar: ' + await visible());
+  assert(await visible() === 'networth,calendar,bills,workout,trades,goals', 'switched-off tabs leave the bottom bar: ' + await visible());
   assert((await p.getAttribute('#tab-order button[data-show=debts]', 'aria-checked')) === 'false' && (await p.textContent('#tab-order li:has([data-show=debts])')).includes('Hidden'), 'switch shows off + "Hidden"');
   await p.screenshot({ path: `${OUT}/a3-tabs-off.png` });
   await p.click('.sheet [data-close].icon-btn');
   assert((await p.textContent('#title')) === 'Net Worth', 'switching off the open tab (Debts) moves to the first visible tab');
   await p.reload(); await p.waitForSelector('#view .card');
-  assert(await visible() === 'networth,trades,bills,workout,calendar,goals', 'hidden tabs stay hidden after reopening');
+  assert(await visible() === 'networth,calendar,bills,workout,trades,goals', 'hidden tabs stay hidden after reopening');
   assert((await p.textContent('#title')) === 'Net Worth', 'reopens on a visible tab');
   assert(await p.evaluate(() => state.debts.length === 1 && state.debts[0].name === 'Visa'), 'a hidden tab keeps its data');
   await p.click('[data-action=settings]'); await p.click('#s-tabs');
@@ -61,7 +75,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const allOff = await p.evaluate(() => normalizeState({ ui: { tabsOff: ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout', 'calendar', 'bogus'] } }).ui.tabsOff.length);
   assert(allOff === 0, 'saved data with every tab off is repaired (all on)');
   await p.click('#tab-reset');
-  assert(await order() === 'networth,strategy,trades,goals,bills,debts,workout,calendar' && await visible() === await order(), 'reset restores the original order with all tabs on');
+  assert(await order() === 'networth,calendar,goals,bills,debts,workout,strategy,trades' && await visible() === await order(), 'reset restores the original order with all tabs on');
   console.log(errs.length ? 'ERRORS: ' + errs.join('\n') : 'No console errors');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

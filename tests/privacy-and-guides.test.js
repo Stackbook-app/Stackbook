@@ -53,6 +53,17 @@ const MONEY = /\$\s?\d/;
   await p.click('#btn-hide');
   assert((await p.textContent('#nw-total')).trim() === '$44,050.75', 'tap again shows amounts ($45,250.75 assets − $1,200 Visa)');
 
+  // ---- About (with What's new and Send a suggestion) sits above Help
+  await p.click('[data-action=settings]');
+  const sections = await p.$$eval('.sheet .section-title', (e) => e.map((x) => x.textContent));
+  assert(sections.indexOf('About') === sections.indexOf('Help') - 1, 'Settings: About comes right before Help');
+  const mail = await p.getAttribute('#s-suggest', 'href');
+  const u = new URL(mail), appVer = await p.evaluate(() => APP_VERSION);
+  assert(u.protocol === 'mailto:' && u.pathname === 'stackbook12@gmail.com' && u.searchParams.get('subject') === `Stackbook suggestion (v${appVer})` && u.searchParams.get('body').includes(`App version ${appVer}`),
+    'Send a suggestion: opens an email to stackbook12@gmail.com with the subject and version filled in');
+  assert(await p.$eval('#s-suggest', (a) => a.previousElementSibling.id === 's-changelog') && (await p.textContent('.sheet')).includes('message to stackbook12@gmail.com'), 'the button sits under What\'s new and shows the address');
+  await p.keyboard.press('Escape');
+
   // ---- guides + changelog in Settings
   await p.click('[data-action=settings]');
   await p.click('#s-help');
