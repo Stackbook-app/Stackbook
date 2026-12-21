@@ -560,7 +560,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.9.0';
+const APP_VERSION    = '1.9.1';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -2188,13 +2188,13 @@ function openSettings() {
   openSheet({
     title: 'Settings',
     body: `
-      <div class="section-title">Help</div>
-      <button type="button" class="btn btn-block" id="s-help">📖 How to use this app</button>
-
       <div class="section-title">Appearance</div>
       <div class="setting-row"><span>Theme</span>${segHTML('theme', [['dark', 'Dark'], ['light', 'Light']], st.theme)}</div>
       <div class="setting-row"><span>Net-worth numbers</span>${segHTML('money', [['cents', '$1,234.56'], ['whole', '$1,235']], st.wholeDollars ? 'whole' : 'cents')}</div>
       <button type="button" class="btn btn-block" id="s-tabs">Rearrange tabs…</button>
+
+      <div class="section-title">Help</div>
+      <button type="button" class="btn btn-block" id="s-help">📖 How to use this app</button>
 
       <div class="section-title">Cloud backup (protects against a lost or new phone)</div>
       ${cloud ? `
@@ -2813,6 +2813,7 @@ With cloud backup on, you can restore after any of these.
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['1.9.1', 'Dec 2026', ['Help moved below Appearance in Settings']],
   ['1.9.0', 'Dec 2026', ['Eye button on every tab: hides dollar amounts on that tab (each tab remembers its own setting)',
     'Settings → How to use this app, a built-in guide', 'Settings → How to share & keep data safe, a guide you can send to friends', 'This changelog']],
   ['1.8.0', 'Dec 2026', ['Rearrange the bottom tabs (Settings → Rearrange tabs)']],
