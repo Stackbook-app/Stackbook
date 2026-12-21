@@ -1,12 +1,13 @@
 {
   "name": "networth-tracker",
-  "version": "1.9.2",
+  "version": "2.0.0",
   "private": true,
-  "description": "Private, offline net-worth, bills, debts, goals and day-trading tracker (PWA). The app itself is plain static files; this file only exists to run the automated tests.",
+  "description": "Stackbook: private, offline net-worth, bills, debts, goals and day-trading tracker (PWA). The app itself is plain static files; this file only exists to run the automated tests.",
   "scripts": {
     "test": "node tests/run-all.js"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "playwright": "1.63.0"
   },
   "engines": {

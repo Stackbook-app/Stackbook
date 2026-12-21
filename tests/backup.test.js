@@ -55,7 +55,9 @@ async function phone(browser, name) {
 const total = (page) => page.textContent('#nw-total').then((t) => t.trim());
 async function setValue(page, item, v) { await page.click(`.item:has-text("${item}")`); await page.fill('#f-value', v); await page.click('#item-form button[type=submit]'); }
 async function connect(page, token, pass) {
-  await page.click('[data-action=settings]'); await page.click('#s-cloud');
+  await page.click('[data-action=settings]');
+  if (!(await page.isVisible('#s-cloud'))) await page.click('details.advanced summary'); // GitHub backup lives under "Advanced"
+  await page.click('#s-cloud');
   await page.fill('#g-token', token); await page.fill('#g-pass', pass); await page.fill('#g-pass2', pass);
   await page.click('#g-go');
 }
@@ -69,6 +71,17 @@ async function connect(page, token, pass) {
   await setValue(A.page, 'Savings 1', '10000');
   assert((await A.page.textContent('.notice')).includes('backed up'), 'backup reminder shows when there is data and no backup');
   await A.page.screenshot({ path: `${OUT}/20-reminder.png` });
+  // Settings: backup file is the main option; GitHub is tucked under Advanced
+  await A.page.click('[data-action=settings]'); await A.page.waitForTimeout(300);
+  assert(await A.page.isVisible('#s-export') && (await A.page.textContent('#s-export')).includes('Save a backup file'), 'Settings: "Save a backup file" is the main backup option');
+  assert(!(await A.page.isVisible('#s-cloud')) && await A.page.isVisible('details.advanced summary'), 'GitHub backup is tucked under "Advanced"');
+  await A.page.keyboard.press('Escape');
+  // One tap from the reminder saves a backup file, and the reminder goes away
+  const [dl] = await Promise.all([A.page.waitForEvent('download'), A.page.click('[data-action=backup-now]')]);
+  assert(/^stackbook-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), 'reminder "Back up now" saves a backup file: ' + dl.suggestedFilename());
+  const saved = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+  assert(saved.categories && saved.categories[0].items.some((i) => i.value === 5000), 'backup file contains the data');
+  assert(!(await A.page.textContent('#view')).includes("isn't backed up"), 'reminder disappears after backing up');
 
   // restore point exists after reload (daily)
   await A.page.reload(); await A.page.waitForTimeout(300);

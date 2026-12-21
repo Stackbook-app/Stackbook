@@ -55,7 +55,7 @@ const MONEY = /\$\s?\d/;
   await p.click('[data-action=settings]');
   await p.click('#s-help');
   const help = await p.textContent('.sheet');
-  assert(['Net Worth', 'Strategy', 'Trades', 'Goals', 'Bills', 'Debts', 'Eye', 'Rearrange tabs', 'cloud backup'].every((w) => help.includes(w)), 'How to use: covers every tab + key features');
+  assert(['Net Worth', 'Strategy', 'Trades', 'Goals', 'Bills', 'Debts', 'Eye', 'Rearrange tabs', 'backup file', 'not financial advice'].every((w) => help.includes(w)), 'How to use: covers every tab + key features');
   await p.screenshot({ path: `${OUT}/b1-help.png` });
   await p.click('.sheet [data-close].icon-btn'); await p.click('[data-action=settings]');
   await p.click('#s-share-guide');

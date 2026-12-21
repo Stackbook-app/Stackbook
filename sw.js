@@ -9,7 +9,7 @@
  * When you deploy changes, bump VERSION below. The browser sees sw.js changed,
  * installs the new worker, pre-caches the new files and deletes old caches.
  * ========================================================================== */
-const VERSION = 'v1.9.2';
+const VERSION = 'v2.0.0';
 const CACHE = `networth-${VERSION}`;
 
 // App shell: everything needed to run offline.

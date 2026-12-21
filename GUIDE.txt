@@ -1,11 +1,12 @@
-NET WORTH & TRADING TRACKER
-A free, private money app for your phone
+STACKBOOK
+A free, private money app for your phone: net worth, trading, goals, bills and debts
 =====================================================================
 
 Open this link on your phone:
 https://wesleyplowmanjr-netizen.github.io/networth-tracker/
 
   - Free. No sign-up, no ads, no tracking.
+  - Not financial advice: it's a tool for keeping your own records.
   - Private. Your numbers are saved on YOUR phone only. Nobody else,
     including the person who sent you this, can see them.
   - Works offline once it's installed, like a normal app.
@@ -18,7 +19,7 @@ iPhone:
   1. Open the link above in SAFARI (not Chrome or another browser).
   2. Tap the Share button (the square with an arrow pointing up).
   3. Scroll down and tap "Add to Home Screen", then "Add".
-  4. From now on, always open it from the new "Net Worth" icon.
+  4. From now on, always open it from the new "Stackbook" icon.
 
 Android:
   1. Open the link in Chrome.
@@ -101,62 +102,52 @@ SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
 ---------------------------------------------------------------------
 3. NEVER LOSE YOUR INFO: please do this in your first week
 ---------------------------------------------------------------------
-Your data lives on your phone. If the phone is lost, broken or
-replaced, or you delete the app icon, that copy is gone. Cloud backup
-fixes that. Set it up once and it runs by itself.
+Your data lives only on your phone. If the phone is lost, broken or
+replaced, or you delete the app icon, that copy is gone. A backup file
+kept in iCloud Drive or Google Drive fixes that.
 
-TURN ON AUTOMATIC CLOUD BACKUP (about 3 minutes, one time)
-It saves an encrypted copy to your own free GitHub account. GitHub is
-just storage here: your data is scrambled with a passphrase only you
-know before it leaves your phone, so nobody, not even GitHub, can
-read it. A copy is saved a few seconds after every change, and every
-past version is kept.
-
-  1. Make a free account at github.com (if you don't have one).
-     Stay signed in on your phone's browser.
-  2. In the app: Settings > "Set up automatic cloud backup".
-  3. Tap the "create a token" link. A GitHub page opens with the right
-     box ("gist") already ticked.
-       - Set Expiration to "No expiration".
-       - Scroll down, tap "Generate token", and COPY the code it shows
-         (it starts with ghp_). GitHub only shows it once.
-  4. Back in the app, paste the code into "GitHub token".
-  5. Make up a passphrase (8+ characters) and type it twice.
-     >>> WRITE THE PASSPHRASE DOWN AND KEEP IT SAFE. <<<
-     Without it, the backup can never be opened, not even by you.
-  6. Tap Connect. Settings will now show "Backed up just now".
-
-If backups ever stop working, a red warning appears on the Net Worth
-screen telling you what to fix.
+SAVE A BACKUP FILE (30 seconds, every week or two)
+  1. In the app: Settings > "Save a backup file".
+     (Or tap "Back up now" in the reminder on the Net Worth screen.)
+  2. iPhone: choose "Save to Files" > iCloud Drive.
+     Android: save it to Google Drive or Downloads.
+     You can also email it to yourself.
+  3. That's it. The app reminds you when it's been more than 2 weeks.
 
 GETTING A NEW PHONE?
-  Install the app (step 1), then Settings > "Set up automatic cloud
-  backup". Use your token (or make a new one) and the SAME passphrase.
-  The app finds your backup and asks to restore it. Done.
+  Install the app (step 1), then Settings > "Restore from a backup
+  file" and pick your latest backup. Everything comes back.
 
 MADE A MISTAKE? (deleted something, typed over a number, etc.)
   Settings > "Restore points". The app automatically saves a copy on
   your phone every day and before any erase, import or restore. Tap
   one to go back. Your current data is saved first, so it can be undone.
-  To go further back, Settings > "Restore..." (under Cloud backup)
-  lists every cloud version.
 
-EXTRA SAFETY (optional)
-  Settings > "Export file" saves a backup file you can keep in Files,
-  iCloud Drive or email to yourself. "Import file" loads it back.
-  This is also a way to move your data without GitHub.
+ADVANCED (optional): AUTOMATIC BACKUP WITH GITHUB
+  If you're comfortable with GitHub, Settings > "Advanced: automatic
+  backup with GitHub" saves an encrypted copy to your own free GitHub
+  account a few seconds after every change and keeps every version.
+  Nobody, not even GitHub, can read it without your passphrase.
+    1. Make a free account at github.com and stay signed in.
+    2. Tap "create a token". Set Expiration to "No expiration", tap
+       "Generate token", and COPY the code (it starts with ghp_).
+    3. Paste it in the app and make up a passphrase (8+ characters).
+       >>> WRITE THE PASSPHRASE DOWN. <<< Without it, the backup can
+       never be opened, not even by you.
+    4. On a new phone, set it up with the SAME passphrase and the app
+       restores everything.
 
 
 ---------------------------------------------------------------------
 4. THINGS THAT CAN ERASE THE DATA ON YOUR PHONE
 ---------------------------------------------------------------------
-With cloud backup on, you can restore after any of these. Without it,
-the data can be gone for good:
-  - Deleting the Net Worth icon from your home screen
+With a recent backup file (or GitHub backup), you can restore after
+any of these. Without one, the data can be gone for good:
+  - Deleting the Stackbook icon from your home screen
   - Settings app > Safari > "Clear History and Website Data"
   - Settings > "Erase all data on this device" (inside the app)
-  - "Forgot PIN" on the lock screen (wipes the phone's copy; your cloud
-    backup is NOT touched, so you can reconnect and restore)
+  - "Forgot PIN" on the lock screen (wipes the phone's copy; your
+    backup files and any GitHub backup are NOT touched)
   - Getting a new phone without restoring
 
 
@@ -164,8 +155,10 @@ the data can be gone for good:
 5. PRIVACY: who can see what
 ---------------------------------------------------------------------
   - Your numbers: only you, on your phone.
-  - Your cloud backup: stored scrambled in YOUR OWN GitHub account.
-    Only your passphrase can unlock it.
+  - Your backup files: wherever you save them (your iCloud Drive,
+    Google Drive or email).
+  - GitHub backup (if you use it): stored scrambled in YOUR OWN GitHub
+    account. Only your passphrase can unlock it.
   - The person who shared this app with you: sees nothing of yours.
     Everyone who uses the link has their own separate, private data.
   - Optional PIN lock (Settings > "Set a PIN"): hides the app behind
@@ -178,27 +171,27 @@ the data can be gone for good:
 6. QUICK ANSWERS
 ---------------------------------------------------------------------
 Does it cost anything or need internet?
-  No and no. It only needs internet the first time you open it, and
-  for cloud backups (which wait and catch up when you're back online).
+  No and no. It only needs internet the first time you open it (and
+  for GitHub backup, if you use it).
 
 How do I get updates?
   Automatic. New versions download in the background and take effect
   within a launch or two (you may see "App updated - Reload").
 
-I forgot my passphrase.
-  The old cloud backup can't be opened without it, but your phone's
+I forgot my GitHub backup passphrase.
+  The old GitHub backup can't be opened without it, but your phone's
   data is still fine. In Settings, tap "Turn off on this device", then
-  "Set up automatic cloud backup" again with a NEW passphrase. When it
+  "Set up GitHub backup" again with a NEW passphrase. When it
   says the passphrase doesn't match, choose "Replace with a new backup
   from this phone". Write the new passphrase down this time.
 
 I forgot my PIN.
   Tap "Forgot" on the lock screen. This wipes the phone's copy. Then
-  restore from cloud backup or a backup file.
+  restore from your latest backup file (or GitHub backup).
 
 Can I use it on my iPad or computer too?
   Yes, open the same link. Each device keeps its own copy. To move data
-  between them, use cloud backup's "Restore..." or Export/Import file.
+  between them, save a backup file on one and restore it on the other.
   (Devices don't sync live, so pick one main device to update.)
 
 Is this financial advice?
