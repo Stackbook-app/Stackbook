@@ -1,5 +1,5 @@
 // Part of the automated test suite. Run all suites with:  npm test
-// Appearance (Settings → Customize appearance): theme incl. Match phone, pure black, accent colors,
+// Appearance (Settings → Customize appearance): theme incl. Auto (follows the phone), pure black, accent colors,
 // text size, reset. Every accent color must keep WCAG AA contrast in dark, black and light.
 const BASE = process.env.BASE_URL || 'http://localhost:8765/';
 const { chromium, devices } = require('playwright');
@@ -37,13 +37,17 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   // ---- match phone
   await p.click('.sheet .seg[data-group=theme] button[data-value=auto]');
   await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(100);
-  assert((await p.getAttribute('html', 'data-theme')) === 'dark' && (await css('--bg')) === '#000000', 'Match phone: phone in dark → dark (pure black)');
+  assert((await p.getAttribute('html', 'data-theme')) === 'dark' && (await css('--bg')) === '#000000', 'Auto: phone in dark → dark (pure black)');
   await p.emulateMedia({ colorScheme: 'light' }); await p.waitForTimeout(100);
-  assert((await p.getAttribute('html', 'data-theme')) === 'light', 'Match phone: follows the phone switching to light, live');
+  assert((await p.getAttribute('html', 'data-theme')) === 'light', 'Auto: follows the phone switching to light, live');
 
   // ---- text size
   await p.click('.sheet .seg[data-group=textSize] button[data-value=larger]');
   assert((await p.evaluate(() => getComputedStyle(document.documentElement).fontSize)) === '20px', 'Larger text: 125% (20px)');
+  // One line of text fits the 40px button; a wrapped label makes it taller
+  const segs = await p.$$eval('.sheet .seg button', (e) => e.map((x) => [x.textContent.trim(), Math.round(x.getBoundingClientRect().height)]));
+  const wrapped = segs.filter(([, h]) => h > 44).map(([t]) => t);
+  assert(!wrapped.length && segs.slice(0, 3).map(([t]) => t).join() === 'Auto,Dark,Light', `theme and text-size buttons stay on one line at Larger text (Auto · Dark · Light)${wrapped.length ? ': wrapped ' + wrapped.join(', ') : ''}`);
   await p.screenshot({ path: `${OUT}/c1-appearance.png` });
   await p.keyboard.press('Escape');
   const tabFont = await p.$eval('.tabbar .tab', (e) => getComputedStyle(e).fontSize);
