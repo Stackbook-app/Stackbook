@@ -43,5 +43,24 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(elsewhere === 'blocked', 'connections to other sites are blocked by the policy');
   assert(violations.filter((v) => !v.includes('example.com')).length === 0, `no policy violations during normal use${violations.length ? ': ' + violations.join(' | ') : ''}`);
   console.log(`    (GitHub API from the page: ${ghAllowed === 'allowed' ? 'allowed by policy' : 'network unavailable here, policy allows it'})`);
+  assert(new URL(p.url()).host === new URL(BASE).host, 'a local copy is not forwarded to the official address');
+
+  // ---- One official address: other addresses serving the app forward to https://stackbook.us.com
+  // (each address keeps separate data). The hosts are simulated, so this needs no network.
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', '_site', 'index.html'), 'utf8');
+  const fwd = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, serviceWorkers: 'block' });
+  await fwd.route(/^https:\/\/([a-z0-9-]+\.)*(pages\.dev|stackbook\.us\.com)\//, (r) => {
+    const u = new URL(r.request().url());
+    if (u.hostname === 'stackbook.us.com') return r.fulfill({ contentType: 'text/html', body: '<title>official</title>' });
+    if (u.pathname === '/') return r.fulfill({ contentType: 'text/html', body: html });
+    return r.fulfill({ status: 404, body: '' });
+  });
+  const fp = await fwd.newPage();
+  for (const from of ['stackbook-21q.pages.dev', 'www.stackbook.us.com']) {
+    await fp.goto(`https://${from}/?ref=x#trades`); await fp.waitForURL(/^https:\/\/stackbook\.us\.com\//);
+    assert(fp.url() === 'https://stackbook.us.com/?ref=x#trades', `${from} forwards to https://stackbook.us.com`);
+  }
+  await fp.goto('https://abc123.stackbook-21q.pages.dev/'); await fp.waitForSelector('.hero');
+  assert(new URL(fp.url()).hostname === 'abc123.stackbook-21q.pages.dev', 'Cloudflare preview builds are not forwarded');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
