@@ -32,7 +32,8 @@
      Settings -> Save a backup file / Restore from a backup file.
 
   3) HOSTING
-     The code lives in a private repo and is published with Cloudflare Pages:
+     Official address: https://stackbook.us.com (Cloudflare Pages + Cloudflare
+     Registrar). The code lives in a private repo and is published with Cloudflare Pages:
      build command "npm run build", output directory "_site". The build copies
      only the app files (this file, manifest.webmanifest, sw.js, icons/) plus
      _headers (security policy). See README.md and LAUNCH-CHECKLIST.md.
@@ -72,6 +73,16 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <title>Stackbook</title>
+<script>
+// Stackbook's one official address. Each web address keeps its own separate data, so other
+// addresses that serve this same app forward here instead of starting a second, empty copy.
+// Cloudflare preview builds (<id>.stackbook-21q.pages.dev) and local copies are left alone.
+var OFFICIAL_HOST = 'stackbook.us.com';
+var FORWARD_HOSTS = ['stackbook-21q.pages.dev', 'www.stackbook.us.com'];
+if (FORWARD_HOSTS.indexOf(location.hostname) !== -1) {
+  location.replace('https://' + OFFICIAL_HOST + location.pathname + location.search + location.hash);
+}
+</script>
 
 <style>
 /* =============================================================================
@@ -576,7 +587,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.0.0';
+const APP_VERSION    = '2.0.1';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -2849,6 +2860,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.0.1', 'Dec 2026', ['Stackbook has its own web address: stackbook.us.com']],
   ['2.0.0', 'Dec 2026', ['New name: Stackbook', 'Backups made simple: "Save a backup file" is now the main option, with a one-tap reminder on the Net Worth screen',
     'GitHub backup moved under Advanced in Settings', 'Easier to read and use: stronger text contrast, visible keyboard focus and better screen-reader support (WCAG 2.1 AA)',
     'Clearer notes that Stackbook is a record-keeping tool, not financial advice']],
@@ -2928,7 +2940,7 @@ const LEGAL = {
   ready: false,
   version: '2026-12-draft',
   operator: '[OPERATOR NAME]',          // your name or LLC, exactly as registered
-  email: '[CONTACT EMAIL]',             // a dedicated, monitored address for privacy/legal requests
+  email: 'stackbook12@gmail.com',       // a dedicated, monitored address for privacy/legal requests
   host: '[HOSTING PROVIDER]',           // e.g. "Cloudflare, Inc. (Cloudflare Pages)"
   effective: '[EFFECTIVE DATE]',        // e.g. "January 15, 2027"
   state: 'New Jersey',                  // governing law

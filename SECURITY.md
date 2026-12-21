@@ -4,7 +4,7 @@ Stackbook runs entirely on the user's device. There is no Stackbook server and n
 
 ## Reporting a vulnerability
 
-If you find a security problem, such as a way to read another person's data, to bypass the PIN screen, or to weaken the encryption of the optional GitHub backup, please email **[CONTACT EMAIL]** with:
+If you find a security problem, such as a way to read another person's data, to bypass the PIN screen, or to weaken the encryption of the optional GitHub backup, please email **stackbook12@gmail.com** with:
 
 - what you found and how to reproduce it,
 - which device, browser and app version (Settings → About) you used.

@@ -3,7 +3,7 @@ A free, private money app for your phone: net worth, trading, goals, bills and d
 =====================================================================
 
 Open this link on your phone:
-https://wesleyplowmanjr-netizen.github.io/networth-tracker/
+https://stackbook.us.com
 
   - Free. No sign-up, no ads, no tracking.
   - Not financial advice: it's a tool for keeping your own records.

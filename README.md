@@ -3,7 +3,7 @@
 A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules and day-trade P&L.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
-**Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
+**Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
 
 **Going public?** Follow [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
@@ -47,6 +47,8 @@ This repository is private, so it's hosted on Cloudflare Pages, which builds fro
 2. **Framework preset:** None · **Build command:** `npm run build` · **Build output directory:** `_site`.
 3. Deploy, then add your own domain under **Custom domains**. Every push to `main` redeploys automatically.
 
+The official address is `stackbook.us.com` (`OFFICIAL_HOST` at the top of `index.html`). The Cloudflare test address `stackbook-21q.pages.dev` and `www.stackbook.us.com` forward there, so nobody ends up with their data at a second address.
+
 `npm run build` publishes only the app's files plus `_headers` (Content-Security-Policy, no framing, HTTPS-only, fresh updates). The tests serve the same `_site/` with the same headers, so what's tested is what's deployed. Full launch steps: [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
 ## 3. Add to your iPhone home screen
@@ -85,12 +87,12 @@ One hosted copy can serve any number of people, and each person's data stays sep
 
 ## 6. Updating after you edit the code
 
-Bump `VERSION` in `sw.js` (e.g. `v2.0.0` → `v2.1.0`) every time you deploy.
+Bump `VERSION` in `sw.js` (e.g. `v2.0.1` → `v2.1.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
 
-**Automated tests:** `npm install` once, then `npm test`. This runs all suites in `tests/` (215 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (249 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
 
 - **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`), bump `APP_VERSION`, and bump `VERSION` in `sw.js`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 

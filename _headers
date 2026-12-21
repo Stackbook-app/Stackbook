@@ -16,9 +16,11 @@
   Strict-Transport-Security: max-age=31536000
 
 # Always check for a new version of the page and the service worker, so updates reach people.
+# "no-transform" on the page also stops Cloudflare from adding scripts to it (such as its
+# Web Analytics beacon on the custom domain): the app promises no tracking.
 /
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /index.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /sw.js
   Cache-Control: no-cache

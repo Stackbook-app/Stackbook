@@ -1,6 +1,6 @@
 {
   "name": "networth-tracker",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Stackbook: private, offline net-worth, bills, debts, goals and day-trading tracker (PWA). The app itself is plain static files; this file only exists to run the automated tests.",
   "scripts": {
