@@ -22,7 +22,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(csp.includes("frame-ancestors 'none'") && csp.includes("object-src 'none'") && csp.includes('connect-src'), 'Content-Security-Policy set (no framing, no plugins, limited connections)');
   assert(h.get('x-content-type-options') === 'nosniff' && h.get('x-frame-options') === 'DENY' && h.get('referrer-policy') === 'no-referrer', 'nosniff, no framing, no referrer');
   assert((h.get('permissions-policy') || '').includes('camera=()'), 'camera, microphone and location turned off');
-  assert((await get('sw.js')).headers.get('cache-control') === 'no-cache' && h.get('cache-control') === 'no-cache', 'page and service worker always checked for updates');
+  assert((await get('sw.js')).headers.get('cache-control') === 'no-cache' && h.get('cache-control').split(/,\s*/).includes('no-cache'), 'page and service worker always checked for updates');
+  assert(h.get('cache-control').split(/,\s*/).includes('no-transform'), 'page marked no-transform (Cloudflare adds no analytics or other scripts)');
 
   // ---- The app works under the policy (no blocked scripts, styles or connections)
   const b = await chromium.launch();

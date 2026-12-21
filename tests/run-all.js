@@ -7,7 +7,7 @@
 
    It first builds the website exactly as it is deployed (scripts/build-site.js →
    _site/), then serves _site/ on a free local port WITH the headers from _headers
-   (security policy, caching), the way Cloudflare Pages does. So the tests check
+   (security policy, caching, no injected scripts), the way Cloudflare Pages does. So the tests check
    what users actually get. Each suite runs in a headless phone-sized browser
    (Playwright + Chromium), and the run fails if any check fails.
    Screenshots from the last run are written to tests/output/ (not committed).
