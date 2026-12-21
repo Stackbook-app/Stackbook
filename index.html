@@ -476,6 +476,8 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 .steps a, .helptext a { color: var(--accent-text); font-weight: 600; }
 .notice .link-btn { padding: 0 0 0 4px; min-height: 0; font-size: inherit; }
 .notice-bad { border-color: var(--neg); border-style: solid; }
+.tip-actions { display: flex; gap: 20px; margin-top: 2px; }
+.notice .tip-actions .link-btn { min-height: 40px; padding: 0; font-size: .9rem; }
 .advanced { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 0 14px 12px; }
 .advanced summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; font-size: .92rem; color: var(--muted); cursor: pointer; }
 .advanced:not([open]) { padding-bottom: 0; }
@@ -685,7 +687,7 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.3.3';
+const APP_VERSION    = '2.3.4';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -835,7 +837,7 @@ function cyrb53(str, seed = 0) {
                     minutes, distance (mi), notes }]   // one exercise on one day; unused numbers are null
      workoutDays: [{ date, skipped, notes }]       // per-day extras on the Workout tab: skip day, day notes
      calendarEvents: [{ id, date, title, time: 'HH:MM'|'' (all day), repeat: 'none'|'weekly'|'monthly'|'yearly', notes }]
-     ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabOrderV, tabsOff: [tab…], calView }
+     ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabOrderV, tabsOff: [tab…], calView, tipTabs }
    }
    ========================================================================== */
 const DEFAULT_STRATEGY = [
@@ -871,7 +873,7 @@ function defaultState() {
     workouts: [],
     workoutDays: [],
     calendarEvents: [],
-    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabOrderV: 2, tabsOff: [], calView: 'month' },
+    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabOrderV: 2, tabsOff: [], calView: 'month', tipTabs: true },
   };
 }
 
@@ -1033,6 +1035,7 @@ function normalizeState(s) {
       tabOrderV: 2,
       // Tabs switched off in Settings → Rearrange tabs (hidden from the bottom bar; data kept). Never all of them.
       calView: CAL_VIEWS.includes(s.ui?.calView) ? s.ui.calView : 'month',
+      tipTabs: typeof s.ui?.tipTabs === 'boolean' ? s.ui.tipTabs : null, // decided below for data saved before this tip existed
       tabsOff: (() => {
         const off = Array.isArray(s.ui?.tabsOff) ? s.ui.tabsOff.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
         return off.length >= TAB_ORDER_DEFAULT.length ? [] : off;
@@ -1045,6 +1048,8 @@ function normalizeState(s) {
     if (h && isValidDateStr(h.date) && Number.isFinite(Number(h.total))) byDate.set(h.date, round2(h.total));
   });
   out.history = [...byDate.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, total]) => ({ date, total }));
+  // First-time tip about hiding tabs: only for people who are new (nothing entered yet), never for existing users
+  if (out.ui.tipTabs === null) out.ui.tipTabs = isEmptyState(out);
   return out;
 }
 
@@ -1453,6 +1458,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTabLabe
 
 /** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right), and switch tabs on or off. */
 function openTabOrderSheet() {
+  if (state.ui.tipTabs) { state.ui.tipTabs = false; save(); render(); } // the first-time tip has done its job
   openSheet({
     title: 'Rearrange tabs',
     body: `
@@ -1597,10 +1603,14 @@ function viewNetWorth() {
     else if (!cloud && (age === null || age > 14)) safety = `<div class="notice">💾 <b>${age === null ? 'Your data isn\'t backed up yet.' : `Last backup was ${age} days ago.`}</b> Save a backup file so a lost phone doesn't mean lost data. <button class="link-btn" data-action="backup-now">Back up now</button></div>`;
   }
 
+  const tip = state.ui.tipTabs ? `<div class="notice tip" role="note">💡 <b>Tip:</b> Don't need every tab? Hide the ones you won't use, like Trades, and change their order.
+      <span class="tip-actions"><button type="button" class="link-btn" data-action="tip-tabs">Choose tabs</button><button type="button" class="link-btn" data-action="tip-dismiss">Got it</button></span></div>` : '';
+
   return `
     ${heroHTML(T)}
     ${safety}
     ${notice}
+    ${tip}
     ${T.cats.map(({ c, sub, color }) => categoryHTML(c, sub, color)).join('')}
     ${state.categories.length ? '' : '<div class="empty-state">No categories yet. Add one below.</div>'}
     <div class="bottom-actions">
@@ -3566,7 +3576,7 @@ A private tracker for your money, your goals and more, in one place. It's free (
 - **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting. (Workout has no dollar amounts, so no eye.)
 - **Settings → Send a suggestion:** opens your email app with a message to us. Ideas and bug reports welcome.
 - **Settings → Customize appearance:** theme (match your phone, dark or light), a pure black background, an accent color and a bigger text size.
-- **Settings → Rearrange tabs:** change the order of the bottom buttons, or switch off the ones you don't use (their data is kept).
+- **Settings → Rearrange tabs:** change the order of the bottom buttons, or switch off the ones you don't use (their data is kept). New users get a one-time tip about this on Net Worth.
 - **Settings → Set a PIN:** asks for a PIN whenever the app opens.
 - **Settings → Net-worth numbers:** show cents or whole dollars.
 
@@ -3615,6 +3625,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.4', 'Dec 21, 2026', ['New users see a one-time tip on Net Worth: hide the tabs you don\'t need (Choose tabs opens Rearrange tabs; Got it closes it)']],
   ['2.3.3', 'Dec 21, 2026', ['Settings → About → Terms & privacy: the basic terms and how your data is handled, in plain words', 'Questions or problems go to stackbook12@gmail.com (also Settings → Send a suggestion)', 'No more sign-off screen before using the app', 'Hiding amounts on the Debts tab now also hides the debt total on Net Worth']],
   ['2.3.2', 'Dec 21, 2026', ['Stackbook is free for good: no paid plans, ads or in-app purchases (now stated in Settings → About and the Terms)']],
   ['2.3.1', 'Dec 21, 2026', ['New default tab order: Net Worth, Calendar, Goals, Bills, Debts, Workout, Strategy, Trades', 'If you never rearranged your tabs, they move to the new order once; tabs you arranged or switched off stay as you set them', 'Calendar: the Add event button now sits under the selected day in the Day and Month views', 'Settings → About: Send a suggestion opens your email app with a message to us']],
@@ -3961,6 +3972,8 @@ const actions = {
   'more-trades'() { ui.tradeLimit += 100; render(); },
 
   /* --- calendar --- */
+  'tip-tabs'() { openTabOrderSheet(); },
+  'tip-dismiss'() { state.ui.tipTabs = false; save(); render(); },
   'cal-day'(el) { ui.calDay = el.dataset.date; render(); },
   'cal-nav'(el) {
     const day = isValidDateStr(ui.calDay) ? ui.calDay : todayStr();
