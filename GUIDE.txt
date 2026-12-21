@@ -110,7 +110,9 @@ EYE BUTTON: top right of every money tab
   own setting until you tap the eye again, even after closing the app.
 
 SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
-  "How to use this app" (a built-in guide), dark/light mode,
+  "How to use this app" (a built-in guide), dark/light mode (or Auto to
+  match your phone), "Customize appearance" (pure black background,
+  accent color, bigger text),
   "Rearrange tabs" (change the order of the 7 buttons along the bottom,
   or switch off the ones you don't use; their data is kept),
   backups (see below), "Share this app with a friend", "How to share &
