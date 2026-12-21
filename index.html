@@ -286,6 +286,13 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .item-value { font-weight: 700; font-size: 1.08rem; }
 .chev { color: var(--faint); font-size: 1.3rem; line-height: 1; margin-left: -2px; }
 .add-row { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 6px; background: none; border: 0; border-top: 1px solid var(--border); color: var(--accent-text); font-weight: 600; font-size: .92rem; padding: 0; }
+.cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-top: 1px solid var(--border); }
+.cat-foot .add-row { width: auto; flex: 1; border-top: 0; }
+.cat-foot .reorder-link { flex: none; color: var(--muted); }
+.reorder-row { display: flex; align-items: center; gap: 2px; min-height: 60px; border-top: 1px solid var(--border); }
+.reorder-row .item-value { margin-right: 6px; }
+.reorder-row .icon-btn { color: var(--accent-text); background: var(--surface-2); width: 40px; height: 40px; margin-left: 4px; }
+.reorder-row .icon-btn:disabled { opacity: .25; }
 .empty-cat { color: var(--faint); font-size: .9rem; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--border); }
 .bottom-actions { display: grid; gap: 10px; margin-top: 4px; }
 
@@ -541,7 +548,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.4.0';
+const APP_VERSION    = '1.5.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -561,6 +568,7 @@ const ICON = {
   up:    svg('<path d="M6 15l6-6 6 6"/>'),
   down:  svg('<path d="M6 9l6 6 6-6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
+  sort: svg('<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>', 18),
   eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22),
   eyeOff: svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', 22),
 };
@@ -824,7 +832,8 @@ const ui = {
   debtDraft: { name: '', balance: '' },
   goalDraft: '',
   locked: false,
-  maskMoney: false,      // true only while rendering a masked view
+  maskMoney: false,
+  reorderCat: null,      // id of the Net Worth section currently in Reorder mode      // true only while rendering a masked view
   pin: '',
   hiddenAt: 0,
 };
@@ -1214,7 +1223,11 @@ function heroHTML(T) {
 
 function categoryHTML(c, sub, color) {
   const addLabel = /car|vehicle|auto|truck/i.test(c.name) ? 'car' : 'account';
-  const items = c.items.map((i) => itemHTML(c, i)).join('');
+  const reordering = ui.reorderCat === c.id;
+  const items = c.items.map((i, idx) => (reordering ? itemReorderHTML(c, i, idx) : itemHTML(c, i))).join('');
+  const foot = reordering
+    ? `<div class="cat-foot"><span class="muted small">Tap the arrows to move items</span><button class="btn btn-sm btn-primary" data-action="reorder-done">Done</button></div>`
+    : `<div class="cat-foot"><button class="add-row" data-action="add-item" data-cat="${c.id}">${ICON.plus} Add ${addLabel}</button>${c.items.length > 1 ? `<button class="add-row reorder-link" data-action="reorder-cat" data-id="${c.id}">${ICON.sort} Reorder</button>` : ''}</div>`;
   return `
     <section class="card cat">
       <header class="cat-head">
@@ -1224,8 +1237,18 @@ function categoryHTML(c, sub, color) {
         <button class="icon-btn" data-action="cat-menu" data-id="${c.id}" aria-label="Edit category ${esc(c.name)}">${ICON.more}</button>
       </header>
       ${items ? `<ul class="items">${items}</ul>` : '<p class="empty-cat">Nothing here yet.</p>'}
-      <button class="add-row" data-action="add-item" data-cat="${c.id}">${ICON.plus} Add ${addLabel}</button>
+      ${foot}
     </section>`;
+}
+
+/** Item row in "Reorder" mode: name + value + up/down arrows (only moves within its own section). */
+function itemReorderHTML(c, i, idx) {
+  return `<li class="reorder-row">
+      <span class="item-main"><span class="item-name">${esc(i.name)}</span></span>
+      <span class="item-value num">${money(i.value)}</span>
+      <button class="icon-btn" data-action="item-move" data-cat="${c.id}" data-id="${i.id}" data-dir="-1" aria-label="Move ${esc(i.name)} up"${idx === 0 ? ' disabled' : ''}>${ICON.up}</button>
+      <button class="icon-btn" data-action="item-move" data-cat="${c.id}" data-id="${i.id}" data-dir="1" aria-label="Move ${esc(i.name)} down"${idx === c.items.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
+    </li>`;
 }
 
 function itemHTML(c, i) {
@@ -2594,7 +2617,7 @@ const actions = {
   /* --- navigation --- */
   tab(el) {
     flushPendingSaves();
-    state.ui.tab = el.dataset.tab; ui.editingSection = null;
+    state.ui.tab = el.dataset.tab; ui.editingSection = null; ui.reorderCat = null;
     save(); render(); window.scrollTo(0, 0);
   },
   settings: () => openSettings(),
@@ -2622,6 +2645,16 @@ const actions = {
   },
   'edit-item': (el) => openItemSheet(el.dataset.cat, el.dataset.id),
   'add-item': (el) => openItemSheet(el.dataset.cat, null),
+  'reorder-cat'(el) { ui.reorderCat = el.dataset.id; render(); },
+  'reorder-done'() { ui.reorderCat = null; render(); toast('Order saved'); },
+  'item-move'(el) {
+    const c = findCat(el.dataset.cat);
+    if (!c) return;
+    const i = c.items.findIndex((x) => x.id === el.dataset.id), j = i + Number(el.dataset.dir);
+    if (i < 0 || j < 0 || j >= c.items.length) return;
+    [c.items[i], c.items[j]] = [c.items[j], c.items[i]];
+    save(); render();
+  },
   'cat-menu': (el) => openCategorySheet(el.dataset.id),
   'add-cat': () => openCategorySheet(null),
   async 'mark-all'() {

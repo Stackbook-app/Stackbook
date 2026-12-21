@@ -38,6 +38,8 @@ NET WORTH
     to type its current value. The "last updated" date is set for you.
   - "+ Add account" / "+ Add car" adds lines. "+ Add category" adds
     a whole new group (Real Estate, HSA, etc.).
+  - "Reorder" (bottom of each section) lets you move the lines inside
+    that section up or down, e.g. put Cash above Checking. Tap Done.
   - Values not updated in 30+ days are highlighted so you know what
     to refresh. "Mark all updated today" confirms everything at once.
   - A chart of your net worth over time builds itself as you go.
