@@ -61,9 +61,16 @@ TRADES
   and a chart of daily results. Tap any trade to fix or delete it.
 
 GOALS
-  A simple list. Type a goal and tap +. Tap the circle when you hit it
-  and it moves to "Achieved" with the date. Tap a goal to edit,
-  reorder or delete it.
+  Two checklists, no dates needed: "Goals" and, below it, "To do".
+  - Type in a list's box and tap + to add a goal or a to-do.
+  - Tap the circle when it's done. It moves to that list's "Achieved"
+    (goals) or "Done" (to-dos) section with the date. Tap that heading
+    to show or hide finished items.
+  - "Reorder" on a list moves its items up or down.
+  - The ... menu on a list: rename it, move the whole list up or down,
+    clear finished items, or delete it. "+ Add list" makes a new one
+    (Errands, Reading list, anything).
+  - Tap an item to edit it, move it to another list, or delete it.
 
 BILLS
   Your monthly bills: name, amount, the day it's due, and whether it's

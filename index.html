@@ -6,7 +6,7 @@
 
   WHAT IT IS
     A personal app with six tabs: Net Worth, Strategy (your trading rules),
-    Trades (a day-trade P&L log), Goals (a simple checklist of goals),
+    Trades (a day-trade P&L log), Goals (checklists: Goals, To do, or your own),
     Bills (monthly bills checklist) and Debts (each debt as a line,
     subtracted from net worth). Everything is stored in this browser's localStorage.
     There is no server, no account and no network call for your data.
@@ -378,11 +378,13 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .notice-bad { border-color: var(--neg); border-style: solid; }
 
 /* ---------- Goals ---------- */
-.goal-add { display: flex; gap: 8px; margin-bottom: 12px; }
+.goal-add { display: flex; gap: 8px; margin: 2px 0 10px; }
 .goal-add > .input { flex: 1; }
 .goal-add > .btn { flex: none; width: 48px; min-height: 48px; padding: 0; }
 .goal-text { font-weight: 600; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .bill.is-paid .goal-text { color: var(--muted); text-decoration: line-through; }
+.done-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; border-top: 1px solid var(--border); color: var(--muted); font-weight: 650; font-size: .85rem; text-align: left; }
+.list-card .cat-name { white-space: normal; }
 
 /* ---------- Debts ---------- */
 .item-date .never { color: var(--accent-text); }
@@ -549,7 +551,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.6.0';
+const APP_VERSION    = '1.7.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -669,7 +671,7 @@ function cyrb53(str, seed = 0) {
      debts:      [{ id, name, balance, apr, minPayment, updated, notes }]    // subtracted from net worth
      history:    [{ date: 'YYYY-MM-DD', total }]   // one net-worth snapshot per day
      bills:      [{ id, name, amount, dueDay: 1-31, autopay, notes, paid: ['YYYY-MM', …] }]
-     goals:      [{ id, text, done, doneAt: 'YYYY-MM-DD'|null }]          // array order = display order
+     goalLists:  [{ id, name, showDone, items: [{ id, text, done, doneAt: 'YYYY-MM-DD'|null }] }]  // Goals tab; order = display order
      strategy:   [{ id, title, body (markdown), updated (ISO) }],
      trades:     [{ id, ts, date, ticker, dir: 'long'|'short'|'', pnl, notes }],
      ui:         { tab, chartRange }
@@ -699,7 +701,10 @@ function defaultState() {
     debts: [],
     history: [],
     bills: [],
-    goals: [],
+    goalLists: [
+      { id: uid(), name: 'Goals', showDone: true, items: [] },
+      { id: uid(), name: 'To do', showDone: true, items: [] },
+    ],
     strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
     trades: [],
     ui: { tab: 'networth', chartRange: '3M', hideAmounts: false },
@@ -757,12 +762,24 @@ function normalizeState(s) {
       notes: str(x.notes, 300),
     })),
     history: [],
-    goals: (Array.isArray(s.goals) ? s.goals : []).filter((g) => g && typeof g === 'object' && String(g.text ?? '').trim()).map((g) => ({
-      id: id(g.id),
-      text: str(g.text, 300).trim(),
-      done: !!g.done,
-      doneAt: g.done && isValidDateStr(g.doneAt) ? g.doneAt : null,
-    })),
+    goalLists: (() => {
+      const items = (arr) => (Array.isArray(arr) ? arr : []).filter((g) => g && typeof g === 'object' && String(g.text ?? '').trim()).map((g) => ({
+        id: id(g.id),
+        text: str(g.text, 300).trim(),
+        done: !!g.done,
+        doneAt: g.done && isValidDateStr(g.doneAt) ? g.doneAt : null,
+      }));
+      if (Array.isArray(s.goalLists)) {
+        return s.goalLists.filter((l) => l && typeof l === 'object').map((l) => ({
+          id: id(l.id), name: str(l.name, 60).trim() || 'Untitled', showDone: l.showDone !== false, items: items(l.items),
+        }));
+      }
+      // Migration (v1.3–1.6 kept one flat "goals" list): it becomes "Goals", plus an empty "To do"
+      return [
+        { id: uid(), name: 'Goals', showDone: true, items: items(s.goals) },
+        { id: uid(), name: 'To do', showDone: true, items: [] },
+      ];
+    })(),
     bills: Array.isArray(s.bills)
       ? s.bills.filter((b) => b && typeof b === 'object').map((b) => ({
           id: id(b.id),
@@ -831,7 +848,7 @@ const ui = {
   tradeLimit: 50,        // how many trades to show before "Show more"
   tradeDraft: null,      // quick-add form values (survive re-renders)
   debtDraft: { name: '', balance: '' },
-  goalDraft: '',
+  listDrafts: {},        // Goals tab: text typed into each list's add box, by list id
   locked: false,
   maskMoney: false,
   reorderCat: null,      // Net Worth section id (or 'debts') currently in Reorder mode      // true only while rendering a masked view
@@ -1547,86 +1564,197 @@ function openDebtSheet(debtId) {
 }
 
 /* ---------- 8d. Goals tab ----------
-   A plain list: type a goal, tap +. Tick it off when achieved (it moves to
-   "Achieved" with the date). Tap a goal to edit, reorder or delete it. */
+   A set of simple checklists ("Goals" and "To do" by default; add your own).
+   Type in a list's box and tap + to add. Tick an item off and it moves to
+   that list's "Achieved"/"Done" part with the date. Lists can be reordered,
+   renamed or added (⋯ menu); items can be reordered with "Reorder". */
+const isGoalList = (l) => /goal/i.test(l.name);
+const findList = (id) => state.goalLists.find((l) => l.id === id);
+function listPlaceholder(l) {
+  if (isGoalList(l)) return 'Add a goal…';
+  if (/to.?do|task/i.test(l.name)) return 'Add a to-do…';
+  return `Add to ${l.name}…`;
+}
+
 function viewGoals() {
-  const active = state.goals.filter((g) => !g.done);
-  const achieved = state.goals.filter((g) => g.done).sort((a, b) => ((b.doneAt || '') < (a.doneAt || '') ? -1 : 1));
-  const row = (g) => `
-    <li class="bill${g.done ? ' is-paid' : ''}">
-      <button class="paid-btn" data-action="goal-toggle" data-id="${g.id}" aria-pressed="${g.done}" aria-label="${g.done ? 'Mark not achieved' : 'Mark achieved'}: ${esc(g.text)}"><span class="ring">${g.done ? '✓' : ''}</span></button>
-      <button class="bill-main" data-action="edit-goal" data-id="${g.id}">
-        <span class="item-main"><span class="goal-text">${esc(g.text)}</span>${g.done && g.doneAt ? `<span class="item-date pos">Achieved ${fmtDate(g.doneAt)}</span>` : ''}</span>
-        <span class="chev" aria-hidden="true">›</span>
-      </button>
-    </li>`;
   return `
-    <form id="goal-add" class="goal-add" novalidate autocomplete="off">
-      <input class="input" name="goal" value="${esc(ui.goalDraft)}" placeholder="Add a goal…" maxlength="300" enterkeyhint="done" aria-label="New goal">
-      <button class="btn btn-primary" type="submit" aria-label="Add goal">${ICON.plus}</button>
-    </form>
-    ${state.goals.length ? '' : '<div class="empty-state">No goals yet. Type one above and tap +.<br>Big or small: pay off the Visa, hit $100k net worth, 3 green weeks in a row…</div>'}
-    ${active.length ? `<section class="card cat">
-        <header class="cat-head"><h2 class="cat-name">My goals</h2><span class="cat-total muted small">${active.length} to go</span></header>
-        <ul class="items">${active.map(row).join('')}</ul></section>` : state.goals.length ? '<div class="notice">✅ <b>Every goal achieved.</b> Time to set a new one.</div>' : ''}
-    ${achieved.length ? `<section class="card cat">
-        <header class="cat-head"><h2 class="cat-name">Achieved</h2><span class="cat-total pos small">${achieved.length} 🎉</span></header>
-        <ul class="items">${achieved.map(row).join('')}</ul></section>` : ''}`;
+    ${state.goalLists.map(listHTML).join('')}
+    ${state.goalLists.length ? '' : '<div class="empty-state">No lists yet. Add one below.</div>'}
+    <button class="btn btn-block" data-action="add-list">${ICON.plus} Add list</button>`;
 }
 
-function addGoalFromForm(form) {
-  const text = ui.goalDraft.trim();
-  if (!text) { flagInvalid(form.elements.goal); form.elements.goal.focus(); return; }
-  state.goals.push({ id: uid(), text: text.slice(0, 300), done: false, doneAt: null });
-  ui.goalDraft = '';
+function listHTML(l) {
+  const reordering = ui.reorderCat === `list:${l.id}`;
+  const goal = isGoalList(l);
+  const active = l.items.filter((x) => !x.done);
+  const done = l.items.filter((x) => x.done).sort((a, b) => ((b.doneAt || '') < (a.doneAt || '') ? -1 : 1));
+  const row = (g, idx) => (reordering
+    ? `<li class="reorder-row">
+        <span class="item-main"><span class="goal-text">${esc(g.text)}</span></span>
+        <button class="icon-btn" data-action="list-item-move" data-list="${l.id}" data-id="${g.id}" data-dir="-1" aria-label="Move up"${idx === 0 ? ' disabled' : ''}>${ICON.up}</button>
+        <button class="icon-btn" data-action="list-item-move" data-list="${l.id}" data-id="${g.id}" data-dir="1" aria-label="Move down"${idx === active.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
+      </li>`
+    : `<li class="bill${g.done ? ' is-paid' : ''}">
+        <button class="paid-btn" data-action="list-item-toggle" data-list="${l.id}" data-id="${g.id}" aria-pressed="${g.done}" aria-label="${g.done ? 'Mark not done' : 'Mark done'}: ${esc(g.text)}"><span class="ring">${g.done ? '✓' : ''}</span></button>
+        <button class="bill-main" data-action="edit-list-item" data-list="${l.id}" data-id="${g.id}">
+          <span class="item-main"><span class="goal-text">${esc(g.text)}</span>${g.done && g.doneAt ? `<span class="item-date pos">${goal ? 'Achieved' : 'Done'} ${fmtDate(g.doneAt)}</span>` : ''}</span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+      </li>`);
+
+  let empty = '';
+  if (!active.length) {
+    if (done.length) empty = goal ? 'Every goal achieved 🎉 Time to set a new one.' : 'All done ✓';
+    else empty = goal ? 'No goals yet. Big or small: pay off the Visa, hit $100k net worth…' : 'Nothing here yet.';
+  }
+  const head = `
+    <header class="cat-head">
+      <h2 class="cat-name">${esc(l.name)}${active.length ? ` <span class="muted small">· ${active.length} to go</span>` : ''}</h2>
+      ${active.length > 1 && !reordering ? `<button class="link-btn reorder-link" data-action="reorder-cat" data-id="list:${l.id}">${ICON.sort} Reorder</button>` : ''}
+      ${reordering ? '' : `<button class="icon-btn" data-action="list-menu" data-id="${l.id}" aria-label="Edit list ${esc(l.name)}">${ICON.more}</button>`}
+    </header>`;
+  const addForm = reordering ? '' : `
+    <form class="list-add goal-add" data-list="${l.id}" novalidate autocomplete="off">
+      <input class="input" name="text" value="${esc(ui.listDrafts[l.id] || '')}" placeholder="${esc(listPlaceholder(l))}" maxlength="300" enterkeyhint="done" aria-label="${esc(listPlaceholder(l))}">
+      <button class="btn btn-primary" type="submit" aria-label="Add to ${esc(l.name)}">${ICON.plus}</button>
+    </form>`;
+  const doneLabel = goal ? 'Achieved' : 'Done';
+  const doneHTML = done.length && !reordering ? `
+    <button class="done-toggle" data-action="list-toggle-done" data-id="${l.id}" aria-expanded="${l.showDone}">${l.showDone ? '▾' : '▸'} ${doneLabel} (${done.length})${goal ? ' 🎉' : ''}</button>
+    ${l.showDone ? `<ul class="items">${done.map(row).join('')}</ul>` : ''}` : '';
+  const foot = reordering ? `<div class="cat-foot"><span class="muted small">Tap the arrows to move items</span><button class="btn btn-sm btn-primary" data-action="reorder-done">Done</button></div>` : '';
+
+  return `
+    <section class="card cat list-card">
+      ${head}
+      ${addForm}
+      ${active.length ? `<ul class="items">${active.map(row).join('')}</ul>` : `<p class="empty-cat">${empty}</p>`}
+      ${doneHTML}
+      ${foot}
+    </section>`;
+}
+
+function addListItemFromForm(form) {
+  const l = findList(form.dataset.list);
+  if (!l) return;
+  const input = form.elements.text;
+  const text = (ui.listDrafts[l.id] || '').trim();
+  if (!text) { flagInvalid(input); input.focus(); return; }
+  l.items.push({ id: uid(), text: text.slice(0, 300), done: false, doneAt: null });
+  ui.listDrafts[l.id] = '';
   save(); render();
-  const input = $('#goal-add [name=goal]');
-  if (input) input.focus(); // ready for the next one
+  const again = $(`.list-add[data-list="${l.id}"] input`);
+  if (again) again.focus(); // ready for the next one
 }
 
-/** Edit text, move up/down, or delete a goal. */
-function openGoalSheet(goalId) {
-  const g = state.goals.find((x) => x.id === goalId);
+/** Edit an item: text, which list it's in, move up/down, delete. */
+function openListItemSheet(listId, itemId) {
+  let l = findList(listId);
+  const g = l && l.items.find((x) => x.id === itemId);
   if (!g) return;
+  const lists = state.goalLists;
   openSheet({
-    title: 'Edit goal',
+    title: isGoalList(l) ? 'Edit goal' : 'Edit item',
     body: `
-      <form id="goal-form" novalidate autocomplete="off">
-        <label class="field"><span>Goal</span><textarea class="input" id="gl-text" maxlength="300" style="min-height:110px">${esc(g.text)}</textarea></label>
-        <div class="field-error" id="gl-err" hidden></div>
+      <form id="li-form" novalidate autocomplete="off">
+        <label class="field"><span>Text</span><textarea class="input" id="li-text" maxlength="300" style="min-height:110px">${esc(g.text)}</textarea></label>
+        ${lists.length > 1 ? `<label class="field"><span>List</span><select class="input" id="li-list">${lists.map((x) => `<option value="${x.id}"${x.id === l.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+        <div class="field-error" id="li-err" hidden></div>
         <div class="row" style="margin-bottom:6px">
-          <button type="button" class="btn grow" id="gl-up">${ICON.up} Move up</button>
-          <button type="button" class="btn grow" id="gl-down">${ICON.down} Move down</button>
+          <button type="button" class="btn grow" id="li-up">${ICON.up} Move up</button>
+          <button type="button" class="btn grow" id="li-down">${ICON.down} Move down</button>
         </div>
         <div class="sheet-actions">
-          <button type="button" class="btn btn-danger" id="gl-del">Delete</button>
+          <button type="button" class="btn btn-danger" id="li-del">Delete</button>
           <button type="submit" class="btn btn-primary grow">Save</button>
         </div>
       </form>`,
     onMount(sheet) {
-      const textEl = $('#gl-text', sheet);
-      // Move among goals in the same list (active or achieved)
-      const move = (dir) => {
-        const peers = state.goals.filter((x) => x.done === g.done);
-        const other = peers[peers.indexOf(g) + dir];
-        if (!other) return;
-        const i = state.goals.indexOf(g), j = state.goals.indexOf(other);
-        [state.goals[i], state.goals[j]] = [state.goals[j], state.goals[i]];
-        save(); render();
-      };
-      $('#gl-up', sheet).addEventListener('click', () => move(-1));
-      $('#gl-down', sheet).addEventListener('click', () => move(1));
-      $('#goal-form', sheet).addEventListener('submit', (e) => {
+      const textEl = $('#li-text', sheet), listEl = $('#li-list', sheet);
+      const move = (dir) => { moveListItem(l, g, dir); save(); render(); };
+      $('#li-up', sheet).addEventListener('click', () => move(-1));
+      $('#li-down', sheet).addEventListener('click', () => move(1));
+      $('#li-form', sheet).addEventListener('submit', (e) => {
         e.preventDefault();
         const text = textEl.value.trim();
-        if (!text) { const er = $('#gl-err', sheet); er.textContent = 'Write something, or tap Delete.'; er.hidden = false; flagInvalid(textEl); return; }
+        if (!text) { const er = $('#li-err', sheet); er.textContent = 'Write something, or tap Delete.'; er.hidden = false; flagInvalid(textEl); return; }
         g.text = text.slice(0, 300);
+        const target = listEl ? findList(listEl.value) : l;
+        if (target && target !== l) { l.items.splice(l.items.indexOf(g), 1); target.items.push(g); l = target; }
         save(); closeSheet(); render(); toast('Saved');
       });
-      $('#gl-del', sheet).addEventListener('click', async () => {
-        if (!(await confirmBox(`“${g.text}”`, { title: 'Delete this goal?', ok: 'Delete', danger: true }))) return;
-        state.goals = state.goals.filter((x) => x.id !== g.id);
-        save(); closeSheet(); render(); toast('Goal deleted');
+      $('#li-del', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`“${g.text}”`, { title: 'Delete this item?', ok: 'Delete', danger: true }))) return;
+        l.items.splice(l.items.indexOf(g), 1);
+        save(); closeSheet(); render(); toast('Deleted');
+      });
+    },
+  });
+}
+
+/** Swap an item with its neighbour among items of the same status (to-go or done) in its list. */
+function moveListItem(l, g, dir) {
+  const peers = l.items.filter((x) => x.done === g.done);
+  const other = peers[peers.indexOf(g) + dir];
+  if (!other) return false;
+  const i = l.items.indexOf(g), j = l.items.indexOf(other);
+  [l.items[i], l.items[j]] = [l.items[j], l.items[i]];
+  return true;
+}
+
+/** Add, rename, move, clear or delete a list on the Goals tab. */
+function openListSheet(listId) {
+  const l = listId ? findList(listId) : null;
+  const isNew = !l;
+  const idx = isNew ? -1 : state.goalLists.indexOf(l);
+  const doneCount = l ? l.items.filter((x) => x.done).length : 0;
+  openSheet({
+    title: isNew ? 'New list' : 'Edit list',
+    body: `
+      <form id="list-form" novalidate autocomplete="off">
+        <label class="field"><span>Name</span><input class="input" id="ls-name" value="${esc(l ? l.name : '')}" placeholder="e.g. Errands, Reading list, Trading goals" maxlength="60"></label>
+        <div class="field-error" id="ls-err" hidden></div>
+        ${isNew ? '' : `
+        <div class="row" style="margin-bottom:8px">
+          <button type="button" class="btn grow" id="ls-up"${idx === 0 ? ' disabled' : ''}>${ICON.up} Move up</button>
+          <button type="button" class="btn grow" id="ls-down"${idx === state.goalLists.length - 1 ? ' disabled' : ''}>${ICON.down} Move down</button>
+        </div>
+        ${doneCount ? `<button type="button" class="btn btn-block" id="ls-clear">Clear ${plural(doneCount, 'completed item')}</button>` : ''}`}
+        <div class="sheet-actions">
+          ${isNew ? '' : '<button type="button" class="btn btn-danger" id="ls-del">Delete</button>'}
+          <button type="submit" class="btn btn-primary grow">${isNew ? 'Add list' : 'Save'}</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const nameEl = $('#ls-name', sheet);
+      $('#list-form', sheet).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = nameEl.value.trim();
+        if (!name) { const er = $('#ls-err', sheet); er.textContent = 'Please enter a name.'; er.hidden = false; flagInvalid(nameEl); return; }
+        if (isNew) state.goalLists.push({ id: uid(), name, showDone: true, items: [] });
+        else l.name = name;
+        save(); closeSheet(); render();
+      });
+      if (isNew) { nameEl.focus(); return; }
+      const move = (dir) => {
+        const i = state.goalLists.indexOf(l), j = i + dir;
+        if (j < 0 || j >= state.goalLists.length) return;
+        [state.goalLists[i], state.goalLists[j]] = [state.goalLists[j], state.goalLists[i]];
+        save(); closeSheet(); render();
+      };
+      $('#ls-up', sheet).addEventListener('click', () => move(-1));
+      $('#ls-down', sheet).addEventListener('click', () => move(1));
+      const clr = $('#ls-clear', sheet);
+      if (clr) clr.addEventListener('click', async () => {
+        if (!(await confirmBox(`Remove the ${plural(doneCount, 'completed item')} from “${l.name}”?`, { title: 'Clear completed?', ok: 'Clear', danger: true }))) return;
+        l.items = l.items.filter((x) => !x.done);
+        save(); closeSheet(); render(); toast('Cleared');
+      });
+      $('#ls-del', sheet).addEventListener('click', async () => {
+        const n = l.items.length;
+        if (!(await confirmBox(n ? `“${l.name}” and its ${plural(n, 'item')} will be removed.` : `Remove “${l.name}”?`, { title: 'Delete list?', ok: 'Delete', danger: true }))) return;
+        state.goalLists.splice(state.goalLists.indexOf(l), 1);
+        save(); closeSheet(); render(); toast('List deleted');
       });
     },
   });
@@ -2051,7 +2179,7 @@ function openSettings() {
         save(); render(); openSettings(); toast('PIN removed');
       });
       $('#s-erase', sheet).addEventListener('click', async () => {
-        if (!(await confirmBox(`Deletes every asset, debt, history point, bill, goal, strategy note and trade on this device. A restore point is saved first, so you can undo this from Settings.${cloud ? ' Your cloud backup is not touched.' : ''}`, { title: 'Erase everything?', ok: 'Erase all', danger: true }))) return;
+        if (!(await confirmBox(`Deletes every asset, debt, history point, bill, goal, to-do, strategy note and trade on this device. A restore point is saved first, so you can undo this from Settings.${cloud ? ' Your cloud backup is not touched.' : ''}`, { title: 'Erase everything?', ok: 'Erase all', danger: true }))) return;
         await snapshotNow('Before erase');
         if (cloud) { cloud.hold = true; saveCloud(); } // never auto-upload the empty app over a good backup
         replaceState(defaultState());
@@ -2116,11 +2244,11 @@ async function importData(input) {
   try {
     if (f.size > 20 * 1024 * 1024) throw new Error('File too large');
     const parsed = JSON.parse(await f.text());
-    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals))) throw new Error('Missing data');
+    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals) && !Array.isArray(parsed.goalLists))) throw new Error('Missing data');
     const next = normalizeState(parsed);
     const items = next.categories.reduce((n, c) => n + c.items.length, 0);
     const when = parsed.exportedAt && !isNaN(new Date(parsed.exportedAt)) ? ` from ${fmtDateTime(parsed.exportedAt)}` : '';
-    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goals.length, 'goal')}, ${plural(next.trades.length, 'trade')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
+    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goalLists.reduce((n, l) => n + l.items.length, 0), 'goal/to-do')}, ${plural(next.trades.length, 'trade')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
     if (!ok) return;
     await snapshotNow('Before import');
     if (cloud) cloud.hold = false;
@@ -2136,7 +2264,7 @@ async function importData(input) {
 /** True when the app holds no real user data (fresh install or just erased). */
 function isEmptyState(s = state) {
   return !s.categories.some((c) => c.items.some((i) => i.value > 0))
-    && !s.debts.length && !s.bills.length && !s.trades.length && !s.goals.length
+    && !s.debts.length && !s.bills.length && !s.trades.length && !s.goalLists.some((l) => l.items.length)
     && !s.strategy.some((x) => x.updated);
 }
 
@@ -2702,15 +2830,25 @@ const actions = {
   /* --- debts --- */
   'edit-debt': (el) => openDebtSheet(el.dataset.id),
 
-  /* --- goals --- */
-  'edit-goal': (el) => openGoalSheet(el.dataset.id),
-  'goal-toggle'(el) {
-    const g = state.goals.find((x) => x.id === el.dataset.id);
+  /* --- goals / lists --- */
+  'add-list': () => openListSheet(null),
+  'list-menu': (el) => openListSheet(el.dataset.id),
+  'edit-list-item': (el) => openListItemSheet(el.dataset.list, el.dataset.id),
+  'list-item-toggle'(el) {
+    const l = findList(el.dataset.list), g = l && l.items.find((x) => x.id === el.dataset.id);
     if (!g) return;
     g.done = !g.done;
     g.doneAt = g.done ? todayStr() : null;
     save(); render();
-    if (g.done) toast('🎉 Goal achieved!');
+    if (g.done) toast(isGoalList(l) ? '🎉 Goal achieved!' : '✓ Done');
+  },
+  'list-item-move'(el) {
+    const l = findList(el.dataset.list), g = l && l.items.find((x) => x.id === el.dataset.id);
+    if (g && moveListItem(l, g, Number(el.dataset.dir))) { save(); render(); }
+  },
+  'list-toggle-done'(el) {
+    const l = findList(el.dataset.id);
+    if (l) { l.showDone = !l.showDone; save(); render(); }
   },
 
   /* --- strategy --- */
@@ -2769,7 +2907,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'qa-form') { e.preventDefault(); addTradeFromForm(e.target); }
   else if (e.target.id === 'debt-add') { e.preventDefault(); addDebtFromForm(e.target); }
-  else if (e.target.id === 'goal-add') { e.preventDefault(); addGoalFromForm(e.target); }
+  else if (e.target.matches('.list-add')) { e.preventDefault(); addListItemFromForm(e.target); }
 });
 
 document.addEventListener('input', (e) => {
@@ -2785,7 +2923,7 @@ document.addEventListener('input', (e) => {
   }
   // Debt quick-add line: keep what's typed across re-renders
   if (t.form && t.form.id === 'debt-add' && t.name) { ui.debtDraft[t.name] = t.value; return; }
-  if (t.form && t.form.id === 'goal-add') { ui.goalDraft = t.value; return; }
+  if (t.form && t.form.matches('.list-add')) { ui.listDrafts[t.form.dataset.list] = t.value; return; }
   // Strategy editor: autosave as you type
   if (t.matches('.strat-title, .strat-body')) {
     const s = findSection(t.dataset.id);
