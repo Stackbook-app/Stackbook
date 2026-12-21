@@ -1,6 +1,6 @@
 // Part of the automated test suite. Run all suites with:  npm test
 // Terms & privacy: the basic terms are always reachable from Settings → About, say the app is free,
-// not advice and private, give the contact email, and nothing blocks people from using the app.
+// not advice, private and open source, give the contact email, and nothing blocks people from using the app.
 const BASE = process.env.BASE_URL || 'http://localhost:8765/';
 const { chromium, devices } = require('playwright');
 const AXE = require.resolve('axe-core/axe.min.js');
@@ -27,10 +27,10 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     'There are no fees, paid plans, ads or in-app purchases.', "It isn't financial, investment, tax or legal advice.",
     "we can't promise it will be free of mistakes or never lose data", "we aren't responsible for losses",
     'Everything you enter is saved on this device. We never receive it, see it or sell it.', 'No sign-up, no analytics and no tracking cookies.',
-    'encrypted on your phone first', 'served by Cloudflare', 'Settings → Erase all data', 'Email stackbook12@gmail.com',
+    'open source under the MIT license', 'encrypted on your phone first', 'served by Cloudflare', 'Settings → Erase all data', 'Email stackbook12@gmail.com',
   ];
   const missing = must.filter((m) => !text.includes(m));
-  assert(!missing.length, `covers: free, not advice, as is, losses, data stays on the phone, no tracking, backups, hosting, deleting data, contact${missing.length ? ' — missing: ' + missing.join(' | ') : ''}`);
+  assert(!missing.length, `covers: free, not advice, as is, losses, open source, data stays on the phone, no tracking, backups, hosting, deleting data, contact${missing.length ? ' — missing: ' + missing.join(' | ') : ''}`);
   assert(!/\[[A-Z][A-Z ,.]+\]/.test(text), 'no blanks left to fill in');
   assert(!/lawyer|attorney|counsel/i.test(await p.content()), 'no lawyer or legal-review wording anywhere in the app');
   await p.addScriptTag({ path: AXE });

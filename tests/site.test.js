@@ -12,7 +12,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   for (const rel of ['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png']) {
     assert((await get(rel)).status === 200, `published: /${rel}`);
   }
-  for (const rel of ['README.md', 'UPKEEP.md', 'GUIDE.txt', 'LICENSE', 'SECURITY.md', 'package.json', 'package-lock.json', 'tests/run-all.js', 'scripts/build-site.js', '_headers', '.github/workflows/tests.yml']) {
+  for (const rel of ['README.md', 'UPKEEP.md', 'docs/screenshot.png', 'GUIDE.txt', 'LICENSE', 'SECURITY.md', 'package.json', 'package-lock.json', 'tests/run-all.js', 'scripts/build-site.js', '_headers', '.github/workflows/tests.yml']) {
     assert((await get(rel)).status === 404, `not published: /${rel}`);
   }
 

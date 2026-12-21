@@ -1,16 +1,21 @@
-Copyright (c) 2026 the Stackbook developer. All rights reserved.
+MIT License
 
-Stackbook, including all source code, text, graphics and other files in this
-repository, is proprietary software.
+Copyright (c) 2026 the Stackbook developer
 
-No license is granted to copy, modify, merge, publish, distribute, sublicense,
-sell, or create derivative works from this software or any part of it, except
-that anyone may use the hosted Stackbook application at its official web
-address for personal use under the terms shown in the app
-(Settings → Terms & privacy).
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-The fact that this repository may be publicly visible does not grant any
-rights to use the code beyond the limited rights GitHub's Terms of Service
-give other GitHub users to view and fork public repositories on GitHub.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Contact: stackbook12@gmail.com
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
