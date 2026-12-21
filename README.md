@@ -95,6 +95,8 @@ Installed copies download the new version in the background and use it on the ne
 
 ## For developers
 
+**Automated tests:** `npm install` once, then `npm test`. This runs all suites in `tests/` (about 170 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+
 - **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`), bump `APP_VERSION`, and bump `VERSION` in `sw.js`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 
 `index.html` is organized into numbered sections (config, utilities, state and storage, calculations, charts, markdown, UI primitives, views, sheets, settings and backup, PIN lock, event wiring, boot).

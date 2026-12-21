@@ -1,0 +1,41 @@
+// Part of the automated test suite. Run all suites with:  npm test
+// BASE_URL (set by tests/run-all.js) is where the app is served; screenshots go to tests/output/.
+const BASE = process.env.BASE_URL || 'http://localhost:8765/';
+const { chromium, devices } = require('playwright');
+const OUT = require('path').join(__dirname, 'output');
+const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('  ✓', m); };
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  await p.goto(BASE); await p.waitForSelector('.hero');
+  await p.click('.tab[data-tab=debts]');
+  assert(await p.locator('[data-action=reorder-cat]').count() === 0, 'no Reorder button with 0 debts');
+  const add = async (n, v) => { await p.fill('#debt-add [name=name]', n); await p.fill('#debt-add [name=balance]', v); await p.press('#debt-add [name=balance]', 'Enter'); };
+  await add('Visa', '2500'); 
+  assert(await p.locator('[data-action=reorder-cat]').count() === 0, 'no Reorder button with 1 debt');
+  await add('Car loan', '14000'); await add('Student loan', '22000');
+  const names = () => p.$$eval('#view .item-name', (e) => e.map((x) => x.textContent).join(','));
+  const total = await p.textContent('.hero-total');
+  await p.click('[data-action=reorder-cat][data-id=debts]');
+  assert(await p.locator('#debt-add').count() === 0, 'add form hidden while reordering');
+  await p.screenshot({ path: `${OUT}/80-debt-reorder.png` });
+  await p.click('.reorder-row:has-text("Student loan") [data-dir="-1"]');
+  await p.click('.reorder-row:has-text("Student loan") [data-dir="-1"]');
+  await p.click('.reorder-row:has-text("Visa") [data-dir="1"]');
+  assert(await names() === 'Student loan,Car loan,Visa', 'reordered: ' + await names());
+  assert(await p.isDisabled('.reorder-row:has-text("Student loan") [data-dir="-1"]'), 'top arrow disabled');
+  await p.click('[data-action=reorder-done]');
+  assert(await p.textContent('.hero-total') === total, 'total debt unchanged');
+  await p.reload(); await p.click('.tab[data-tab=debts]');
+  assert(await names() === 'Student loan,Car loan,Visa', 'order kept after reopening');
+  await add('Amex', '300');
+  assert(await names() === 'Student loan,Car loan,Visa,Amex', 'new debts added at the bottom');
+  await p.click('[data-action=edit-debt]:has-text("Visa")');
+  assert(await p.inputValue('#d-bal') === '2500', 'tap still opens the debt to edit');
+  await p.click('.sheet [data-close].icon-btn');
+  await p.click('[data-action=reorder-cat][data-id=debts]'); await p.click('.tab[data-tab=networth]'); await p.click('.tab[data-tab=debts]');
+  assert(await p.locator('.reorder-row').count() === 0, 'leaving the tab exits reorder mode');
+  await p.screenshot({ path: `${OUT}/81-debts-after.png` });
+  console.log(errs.length ? 'ERRORS: ' + errs.join('\n') : 'No console errors');
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
