@@ -34,16 +34,26 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.fill('#qa-form [name=ticker]', 'TSLA'); await p.click('#qa-form .seg[data-group=sign] button[data-value=loss]'); await p.fill('#qa-form [name=amount]', '40'); await p.press('#qa-form [name=amount]', 'Enter');
   await p.click('.tab[data-tab=goals]'); await p.fill('.list-card .list-add input', 'Hit $100k'); await p.press('.list-card .list-add input', 'Enter');
   await p.click('.list-card .paid-btn');
+  await p.click('.tab[data-tab=workout]'); await p.fill('#wk-add [name=name]', 'Squat'); await p.fill('#wk-add [name=sets]', '5'); await p.fill('#wk-add [name=reps]', '5'); await p.fill('#wk-add [name=weight]', '225'); await p.click('#wk-add button[type=submit]');
+  await p.fill('#wk-add [name=name]', 'Run'); await p.click('#wk-add .seg button[data-value=time]'); await p.fill('#wk-add [name=minutes]', '25'); await p.click('#wk-add button[type=submit]');
   await p.keyboard.press('Escape');
 
   for (const theme of ['dark', 'light']) {
     await p.evaluate((t) => { state.settings.theme = t; applyTheme(); }, theme);
-    for (const t of ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts']) {
+    for (const t of ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout']) {
       await p.click(`.tab[data-tab=${t}]`);
       await soft(`${theme} · ${t} tab`);
     }
     await p.click('.tab[data-tab=networth]');
     await p.click('#btn-hide'); await soft(`${theme} · net worth hidden`); await p.click('#btn-hide');
+    await p.click('.tab[data-tab=workout]'); await p.click('.wk-day:not([aria-pressed=true]) >> nth=0'); await p.click('[data-action=wk-skip]');
+    if (await p.$('[data-action=wk-notes-open]')) await p.click('[data-action=wk-notes-open]'); await p.fill('#wk-notes-ta', 'Rest');
+    await soft(`${theme} · workout skip day + notes`); await p.click('[data-action=wk-skip]');
+    await p.click('.wk-day.today');
+    await p.click('[data-action=edit-workout] >> nth=0'); await soft(`${theme} · edit exercise panel`); await p.keyboard.press('Escape');
+    await p.click('[data-action=settings]'); await p.click('#s-tabs'); await p.click('#tab-order button[data-show=trades]');
+    await soft(`${theme} · rearrange tabs (one switched off)`); await p.click('#tab-order button[data-show=trades]'); await p.keyboard.press('Escape');
+    await p.click('.tab[data-tab=networth]');
     await p.click('[data-action=settings]'); await soft(`${theme} · settings`);
     await p.click('#s-changelog'); await soft(`${theme} · changelog`); await p.keyboard.press('Escape');
     await p.click('.item:has-text("Checking")'); await soft(`${theme} · edit value panel`); await p.keyboard.press('Escape');

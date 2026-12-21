@@ -1,6 +1,6 @@
 # Stackbook: Net Worth & Trading Tracker (PWA)
 
-A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules and day-trade P&L.
+A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L and workouts.
 It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
 **Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
@@ -11,14 +11,15 @@ It's 100% client-side: no server of its own, no tracking. Data lives on your dev
 
 | Tab | What it does |
 |---|---|
-| **Net Worth** | Big auto-summed total (assets − debts), history chart (1M/3M/1Y/All), allocation bar. Editable cards for Cash (checking, savings ×2), Investments, Retirement and Cars, plus any custom category. Each value shows its "last updated" date, which is set to today automatically when you change the value. Values older than 30 days are highlighted. Includes "Mark all updated today". **Reorder** (bottom of each section) moves items up/down within that section.  |
+| **Net Worth** | Big auto-summed total (assets − debts), history chart (1M/3M/1Y/All), allocation bar. Editable cards for Cash (checking, savings ×2), Investments, Retirement and Cars, plus any custom category. Each value shows its "last updated" date, which is set to today automatically when you change the value. Values older than 30 days are highlighted. Accounts can carry an optional **interest rate (APY)**; the total shows the estimated interest earned per month. Includes "Mark all updated today". **Reorder** (bottom of each section) moves items up/down within that section.  |
 | **Strategy** | Editable sections (risk rules, entries, exits, sizing, daily process…). Simple markdown with **tappable checkboxes** for daily checklists and a "Reset checkboxes" button. Saves as you type. |
 | **Trades** | Log a trade in seconds: ticker, Long/Short, Gain/Loss, amount, optional setup. Today, week, month and all-time totals, win rate, a daily P&L bar chart, and the trade list grouped by day (tap a trade to edit or delete it). |
 | **Goals** | Checklists with no dates: **Goals** and **To do** by default, plus any lists you add. Type and tap + to add; tick an item off and it moves to that list's *Achieved* / *Done* section (collapsible) with the date. **Reorder** moves items within a list; the ⋯ menu renames, moves, clears or deletes a list. |
 | **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
-| **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
+| **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional interest rate (APR) and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
+| **Workout** | A daily exercise log. Type the exercise, choose **Sets & reps** (sets, reps, weight) or **Time & distance** (minutes, miles), tap **Add to today**. A name used before fills in last time's numbers. A Mon–Sun strip picks the day (dot = trained, dash = skip day) and the arrows change week; weekly totals show days trained, sets, pounds lifted, minutes and miles. Tap an exercise to edit, move or delete it. An empty day can **Copy** the same weekday from last week or be ticked as a **Skip day**; **Add notes** keeps notes for any day. |
 
-Every tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
+Every money tab has an **eye button** (top right) that hides its dollar amounts as `$ ••••••`, and each tab remembers its own setting. The ⚙︎ menu has **How to use this app**, **How to share & keep data safe** (with a button to send those steps), **What's new** (changelog), a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order, and on/off switches to hide tabs you don't use), **Save a backup file** / **Restore from a backup file**, **restore points**, *Advanced:* encrypted GitHub backup, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 
@@ -87,14 +88,14 @@ One hosted copy can serve any number of people, and each person's data stays sep
 
 ## 6. Updating after you edit the code
 
-Bump `VERSION` in `sw.js` (e.g. `v2.0.1` → `v2.1.0`) every time you deploy.
+Bump `VERSION` in `sw.js` (e.g. `v2.1.0` → `v2.2.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
 
-**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (249 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (333 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
 
-- **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`), bump `APP_VERSION`, and bump `VERSION` in `sw.js`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
+- **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`) with the release date written like `Dec 21, 2026` (a test checks the format), bump `APP_VERSION`, `VERSION` in `sw.js` and `version` in `package.json`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 
 `index.html` is organized into numbered sections (config, utilities, state and storage, calculations, charts, markdown, UI primitives, views, sheets, settings and backup, PIN lock, event wiring, boot).
 

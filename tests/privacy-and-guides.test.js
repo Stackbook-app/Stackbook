@@ -21,6 +21,7 @@ const MONEY = /\$\s?\d/;
 
   // ---- eye on every tab, each independent
   for (const t of ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts']) { await tab(t); assert(await p.isVisible('#btn-hide'), `eye button on ${t}`); }
+  await tab('workout'); assert(await p.isHidden('#btn-hide'), 'no eye button on Workout (no dollar amounts)');
   for (const t of ['networth', 'trades', 'bills', 'debts', 'goals', 'strategy']) {
     await tab(t);
     assert(MONEY.test(await view()), `${t}: amounts visible before`);
@@ -73,6 +74,8 @@ const MONEY = /\$\s?\d/;
   const log = await p.textContent('.sheet');
   const ver = await p.evaluate(() => APP_VERSION);
   const firstEntry = await p.evaluate(() => CHANGELOG[0][0]);
+  const badDates = await p.evaluate(() => CHANGELOG.filter(([, when]) => !/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(when) || isNaN(new Date(when))).map(([v]) => v));
+  assert(badDates.length === 0, `every changelog entry has a full date like "Dec 21, 2026"${badDates.length ? ' (fix: ' + badDates.join(', ') + ')' : ''}`);
   assert(firstEntry === ver, `newest changelog entry matches the app version (${ver}); add a CHANGELOG entry when you bump APP_VERSION`);
   assert(log.includes(`v${ver}`) && log.includes('Latest') && log.includes('v1.0.0') && log.includes(`You're on version ${ver}`), 'changelog lists every version, newest first');
   await p.screenshot({ path: `${OUT}/b3-changelog.png` });

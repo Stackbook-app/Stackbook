@@ -5,10 +5,10 @@
 ================================================================================
 
   WHAT IT IS
-    A personal app with six tabs: Net Worth, Strategy (your trading rules),
+    A personal app with seven tabs: Net Worth, Strategy (your trading rules),
     Trades (a day-trade P&L log), Goals (checklists: Goals, To do, or your own),
-    Bills (monthly bills checklist) and Debts (each debt as a line,
-    subtracted from net worth). Everything is stored in this browser's localStorage.
+    Bills (monthly bills checklist), Debts (each debt as a line,
+    subtracted from net worth) and Workout (a daily exercise log). Everything is stored in this browser's localStorage.
     There is no server, no account and no network call for your data.
 
   FILES
@@ -141,6 +141,7 @@ body.is-locked #app { visibility: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } /* for screen readers only */
 .num { font-variant-numeric: tabular-nums; }
 .pos { color: var(--pos); }
 .neg { color: var(--neg); }
@@ -301,6 +302,13 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .reorder-row .icon-btn { color: var(--accent-text); background: var(--surface-2); width: 40px; height: 40px; margin-left: 4px; }
 .reorder-row .icon-btn:disabled { opacity: .25; }
 .reorder-row .tab-icon { color: var(--muted); display: grid; place-items: center; width: 30px; margin-right: 8px; }
+/* On/off switch (Settings → Rearrange tabs) */
+.tab-switch { flex: none; width: 52px; height: 44px; padding: 0; margin-right: 8px; background: none; border: 0; display: grid; place-items: center; }
+.tab-switch .knob { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--surface-2); border: 2px solid var(--deco); transition: background .15s; }
+.tab-switch .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform .15s; }
+.tab-switch[aria-checked="true"] .knob { background: var(--accent); border-color: var(--accent); }
+.tab-switch[aria-checked="true"] .knob::after { transform: translateX(18px); background: #fff; }
+.tab-off .tab-icon { opacity: .45; }
 .empty-cat { color: var(--faint); font-size: .9rem; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--border); }
 .bottom-actions { display: grid; gap: 10px; margin-top: 4px; }
 
@@ -365,6 +373,42 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .dir.long { color: var(--pos); }
 .dir.short { color: var(--neg); }
 .trade-pnl { font-weight: 750; }
+/* ---------- Workout ---------- */
+.wk-nav { display: flex; align-items: center; gap: 4px; margin: -8px -10px 10px; }
+.wk-range { flex: 1; text-align: center; }
+.wk-dates { font-size: 1.15rem; font-weight: 750; }
+.wk-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wk-day { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 0; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--muted); }
+.wk-day[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
+.wk-dow { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.wk-n { font-size: 1.05rem; font-weight: 750; color: var(--text); }
+.wk-day.today .wk-n { color: var(--accent-text); }
+.wk-dot { width: 6px; height: 6px; border-radius: 50%; }
+.wk-day.has .wk-dot { background: var(--pos); }
+.wk-day.skip .wk-dot { width: 10px; height: 3px; border-radius: 2px; background: var(--warn); } /* dash = skip day */
+.wk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.wk-stats div { display: flex; flex-direction: column; min-width: 0; }
+.wk-stats b { font-size: 1.1rem; font-weight: 750; overflow-wrap: anywhere; }
+.wk-stats span { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.wk-back { display: block; margin: 6px auto -8px; }
+.wk-copy { margin: 4px 0 10px; }
+.wk-add { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 2px; }
+.wk-fields { display: flex; gap: 8px; }
+.wk-fields label { flex: 1; min-width: 0; }
+.wk-fields label > span, .wk-notes-label { display: block; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 4px 2px; }
+.wk-fields small { font-size: inherit; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.wk-hint { font-size: .8rem; color: var(--muted); margin: -2px 0 0 2px; }
+.wk-hint:empty { display: none; }
+.wk-skip { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 8px 0; background: none; border: 0; border-top: 1px solid var(--border); text-align: left; color: inherit; }
+.wk-skip .ring { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--deco); display: grid; place-items: center; color: #1a1204; font-size: 14px; font-weight: 900; }
+.wk-skip[aria-pressed="true"] .ring { background: var(--warn); border-color: var(--warn); }
+:root[data-theme="light"] .wk-skip[aria-pressed="true"] .ring { color: #fff; }
+.tag-skip { background: rgba(251,191,36,.15); color: var(--warn); margin: 0; }
+.wk-notes { border-top: 1px solid var(--border); padding: 12px 0 4px; margin-top: 12px; }
+textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
+.wk-notes .link-btn { color: var(--muted); }
+.wk-daycard > .add-row { margin-top: 12px; }
+
 /* ---------- Bills ---------- */
 .warn { color: var(--warn); }
 .progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 14px 0 0; }
@@ -557,6 +601,10 @@ body.is-consent #app { visibility: hidden; }
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
       <span>Debts</span>
     </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="workout">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>
+      <span>Workout</span>
+    </button>
   </nav>
 </div>
 
@@ -587,7 +635,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.0.1';
+const APP_VERSION    = '2.1.0';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -597,8 +645,9 @@ const LOCK_AFTER_MS  = 60 * 1000;        // re-lock if the app was in the backgr
 const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
 const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
-const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts' };
-const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts']; // bottom bar, left → right
+const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts', workout: 'Workout' };
+const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout']; // bottom bar, left → right
+const NO_MONEY_TABS = ['workout']; // tabs without dollar amounts: no eye button
 
 /* Small inline SVG icon set (stroke = currentColor). */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -608,6 +657,8 @@ const ICON = {
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
   up:    svg('<path d="M6 15l6-6 6 6"/>'),
   down:  svg('<path d="M6 9l6 6 6-6"/>'),
+  left:  svg('<path d="M15 6l-6 6 6 6"/>', 22),
+  right: svg('<path d="M9 6l6 6-6 6"/>', 22),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
   sort: svg('<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>', 18),
   eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22),
@@ -705,14 +756,17 @@ function cyrb53(str, seed = 0) {
    {
      version: 1,
      settings:   { theme, wholeDollars, pinHash, pinSalt, pinLength, lastBackup },
-     categories: [{ id, name, items: [{ id, name, value, updated }] }],     // assets
+     categories: [{ id, name, items: [{ id, name, value, updated, rate }] }],  // assets; rate = interest APY % or null
      debts:      [{ id, name, balance, apr, minPayment, updated, notes }]    // subtracted from net worth
      history:    [{ date: 'YYYY-MM-DD', total }]   // one net-worth snapshot per day
      bills:      [{ id, name, amount, dueDay: 1-31, autopay, notes, paid: ['YYYY-MM', …] }]
      goalLists:  [{ id, name, showDone, items: [{ id, text, done, doneAt: 'YYYY-MM-DD'|null }] }]  // Goals tab; order = display order
      strategy:   [{ id, title, body (markdown), updated (ISO) }],
      trades:     [{ id, ts, date, ticker, dir: 'long'|'short'|'', pnl, notes }],
-     ui:         { tab, chartRange }
+     workouts:   [{ id, ts, date, name, kind: 'strength'|'time', sets, reps, weight (lb),
+                    minutes, distance (mi), notes }]   // one exercise on one day; unused numbers are null
+     workoutDays: [{ date, skipped, notes }]       // per-day extras on the Workout tab: skip day, day notes
+     ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabsOff: [tab…] }
    }
    ========================================================================== */
 const DEFAULT_STRATEGY = [
@@ -745,7 +799,9 @@ function defaultState() {
     ],
     strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
     trades: [],
-    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT] },
+    workouts: [],
+    workoutDays: [],
+    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabsOff: [] },
   };
 }
 
@@ -784,6 +840,7 @@ function normalizeState(s) {
             name: str(i.name, 80).trim() || 'Untitled',
             value: Math.abs(num(i.value)),
             updated: isValidDateStr(i.updated) ? i.updated : null,
+            rate: pctOrNull(i.rate),
           })),
         }))
       : d.categories,
@@ -796,7 +853,7 @@ function normalizeState(s) {
       id: id(x.id),
       name: str(x.name, 80).trim() || 'Untitled',
       balance: Math.abs(num(x.balance)),
-      apr: x.apr === null || x.apr === '' || x.apr === undefined || !Number.isFinite(Number(x.apr)) ? null : Math.min(100, Math.abs(round2(x.apr))),
+      apr: pctOrNull(x.apr),
       minPayment: x.minPayment === null || x.minPayment === '' || x.minPayment === undefined || !Number.isFinite(Number(x.minPayment)) ? null : Math.abs(num(x.minPayment)),
       updated: isValidDateStr(x.updated) ? x.updated : null,
       notes: str(x.notes, 300),
@@ -850,6 +907,34 @@ function normalizeState(s) {
           notes: str(t.notes, 500),
         }))
       : [],
+    workouts: Array.isArray(s.workouts)
+      ? s.workouts.filter((w) => w && typeof w === 'object' && String(w.name ?? '').trim() && isValidDateStr(w.date)).map((w) => {
+          const strength = w.kind !== 'time';
+          return {
+            id: id(w.id),
+            ts: Number.isFinite(Number(w.ts)) ? Number(w.ts) : 0,
+            date: w.date,
+            name: str(w.name, 60).trim(),
+            kind: strength ? 'strength' : 'time',
+            sets: strength ? workoutNum(w.sets, 'sets') : null,
+            reps: strength ? workoutNum(w.reps, 'reps') : null,
+            weight: strength ? workoutNum(w.weight, 'weight') : null,
+            minutes: strength ? null : workoutNum(w.minutes, 'minutes'),
+            distance: strength ? null : workoutNum(w.distance, 'distance'),
+            notes: str(w.notes, 300),
+          };
+        })
+      : [],
+    // One record per day (last wins); days with neither a skip nor notes are dropped.
+    workoutDays: (() => {
+      const byDay = new Map();
+      (Array.isArray(s.workoutDays) ? s.workoutDays : []).forEach((x) => {
+        if (!x || typeof x !== 'object' || !isValidDateStr(x.date)) return;
+        const r = { date: x.date, skipped: !!x.skipped, notes: str(x.notes, 2000).replace(/\r\n?/g, '\n') };
+        if (r.skipped || r.notes.trim()) byDay.set(r.date, r); else byDay.delete(r.date);
+      });
+      return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+    })(),
     ui: {
       tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
       chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
@@ -861,6 +946,11 @@ function normalizeState(s) {
         const saved = Array.isArray(s.ui?.tabOrder) ? s.ui.tabOrder.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
         return [...saved, ...TAB_ORDER_DEFAULT.filter((k) => !saved.includes(k))];
       })(),
+      // Tabs switched off in Settings → Rearrange tabs (hidden from the bottom bar; data kept). Never all of them.
+      tabsOff: (() => {
+        const off = Array.isArray(s.ui?.tabsOff) ? s.ui.tabsOff.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
+        return off.length >= TAB_ORDER_DEFAULT.length ? [] : off;
+      })(),
     },
   };
   // History: valid points only, one per day (last wins), sorted oldest → newest.
@@ -870,6 +960,29 @@ function normalizeState(s) {
   });
   out.history = [...byDate.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, total]) => ({ date, total }));
   return out;
+}
+
+/* Workout numbers: [largest allowed, whole numbers only?]. Empty or invalid → null (not logged). */
+const WORKOUT_FIELDS = { sets: [999, true], reps: [9999, true], weight: [5000, false], minutes: [1440, false], distance: [1000, false] };
+function workoutNum(v, field) {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const n = Number(String(v).replace(/,/g, ''));
+  const [max, whole] = WORKOUT_FIELDS[field];
+  if (!Number.isFinite(n) || n < 0 || n > max || (whole && !Number.isInteger(n))) return null;
+  return whole ? n : round2(n);
+}
+
+/** Interest rate in percent (0–100, 2 decimals), or null when blank/invalid. */
+function pctOrNull(v) {
+  if (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) return null;
+  return Math.min(100, Math.abs(round2(v)));
+}
+/** Parse a typed rate like "4.25" or "4.25%": number, null (blank) or NaN (invalid). */
+function parseRate(raw) {
+  const t = String(raw ?? '').trim().replace(/%$/, '').trim();
+  if (!t) return null;
+  const v = Number(t);
+  return Number.isFinite(v) && v >= 0 && v <= 100 ? round2(v) : NaN;
 }
 
 function cleanTicker(v) { return String(v ?? '').trim().toUpperCase().replace(/\s+/g, '').slice(0, 12); }
@@ -896,6 +1009,9 @@ const ui = {
   tradeDraft: null,      // quick-add form values (survive re-renders)
   debtDraft: { name: '', balance: '' },
   listDrafts: {},        // Goals tab: text typed into each list's add box, by list id
+  workoutDay: null,      // Workout tab: selected day 'YYYY-MM-DD' (null = today)
+  workoutNotesOpen: null, // Workout tab: day whose (empty) notes box was opened
+  workoutDraft: { name: '', kind: 'strength', sets: '', reps: '', weight: '', minutes: '', distance: '' },
   locked: false,
   maskMoney: false,
   reorderCat: null,      // Net Worth section id (or 'debts') currently in Reorder mode      // true only while rendering a masked view
@@ -1194,11 +1310,12 @@ function flagInvalid(input) {
    8. VIEWS: each returns an HTML string for <main>
    ========================================================================== */
 function render() {
+  if (state.ui.tabsOff.includes(state.ui.tab)) state.ui.tab = state.ui.tabOrder.find((k) => !state.ui.tabsOff.includes(k)) || 'networth';
   const tab = state.ui.tab;
   $('#title').textContent = TAB_TITLES[tab];
   $('#btn-lock').hidden = !state.settings.pinHash;
-  const hide = !!state.ui.hidden[tab], eyeBtn = $('#btn-hide');
-  eyeBtn.hidden = false;
+  const hide = !!state.ui.hidden[tab] && !NO_MONEY_TABS.includes(tab), eyeBtn = $('#btn-hide');
+  eyeBtn.hidden = NO_MONEY_TABS.includes(tab); // nothing to hide on tabs without dollar amounts
   eyeBtn.innerHTML = hide ? ICON.eyeOff : ICON.eye;
   eyeBtn.setAttribute('aria-pressed', String(hide));
   eyeBtn.setAttribute('aria-label', hide ? 'Show amounts' : 'Hide amounts');
@@ -1215,6 +1332,7 @@ function render() {
     else if (tab === 'goals') view.innerHTML = viewGoals();
     else if (tab === 'strategy') view.innerHTML = viewStrategy();
     else if (tab === 'trades') view.innerHTML = viewTrades();
+    else if (tab === 'workout') view.innerHTML = viewWorkout();
     else view.innerHTML = viewNetWorth();
   } finally { ui.maskMoney = false; }
   // Grow strategy textareas to fit their content
@@ -1225,18 +1343,18 @@ function render() {
 function applyTabOrder() {
   const nav = $('.tabbar');
   const current = $$('.tab', nav).map((b) => b.dataset.tab).join();
-  if (current === state.ui.tabOrder.join()) return;
-  state.ui.tabOrder.forEach((k) => { const b = $(`.tab[data-tab="${k}"]`, nav); if (b) nav.appendChild(b); });
+  if (current !== state.ui.tabOrder.join()) state.ui.tabOrder.forEach((k) => { const b = $(`.tab[data-tab="${k}"]`, nav); if (b) nav.appendChild(b); });
+  $$('.tab', nav).forEach((b) => { b.hidden = state.ui.tabsOff.includes(b.dataset.tab); });
 }
 
-/** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right). */
+/** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right), and switch tabs on or off. */
 function openTabOrderSheet() {
   openSheet({
     title: 'Rearrange tabs',
     body: `
-      <p class="helptext" style="margin:0 0 10px">Top of this list = far left of the bottom bar. Changes apply right away.</p>
+      <p class="helptext" style="margin:0 0 10px">Top of this list = far left of the bottom bar. Switch off a tab you don't use to hide it from the bottom bar; its data is kept and comes back when you switch it on. Changes apply right away.</p>
       <ul class="items" id="tab-order"></ul>
-      <button type="button" class="btn btn-block" id="tab-reset" style="margin-top:14px">Reset to original order</button>`,
+      <button type="button" class="btn btn-block" id="tab-reset" style="margin-top:14px">Reset: original order, all tabs on</button>`,
     onMount(sheet) {
       const list = $('#tab-order', sheet);
       const draw = () => {
@@ -1244,15 +1362,27 @@ function openTabOrderSheet() {
         list.innerHTML = order.map((k, i) => {
           const icon = $(`.tabbar .tab[data-tab="${k}"] svg`);
           const label = $(`.tabbar .tab[data-tab="${k}"] span`).textContent;
-          return `<li class="reorder-row">
+          const on = !state.ui.tabsOff.includes(k);
+          return `<li class="reorder-row${on ? '' : ' tab-off'}">
+            <button type="button" class="tab-switch" role="switch" data-show="${k}" aria-checked="${on}" aria-label="Show ${esc(label)} in the bottom bar"><span class="knob" aria-hidden="true"></span></button>
             <span class="tab-icon" aria-hidden="true">${icon ? icon.outerHTML : ''}</span>
-            <span class="item-main"><span class="item-name">${esc(label)}</span></span>
+            <span class="item-main"><span class="item-name">${esc(label)}</span>${on ? '' : '<span class="item-date">Hidden</span>'}</span>
             <button type="button" class="icon-btn" data-k="${k}" data-dir="-1" aria-label="Move ${esc(label)} left"${i === 0 ? ' disabled' : ''}>${ICON.up}</button>
             <button type="button" class="icon-btn" data-k="${k}" data-dir="1" aria-label="Move ${esc(label)} right"${i === order.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
           </li>`;
         }).join('');
       };
       list.addEventListener('click', (e) => {
+        const sw = e.target.closest('button[data-show]');
+        if (sw) {
+          const k = sw.dataset.show, off = state.ui.tabsOff;
+          if (off.includes(k)) state.ui.tabsOff = off.filter((x) => x !== k);
+          else if (off.length >= state.ui.tabOrder.length - 1) { toast('Keep at least one tab on'); return; }
+          else state.ui.tabsOff = [...off, k];
+          save(); render(); draw();
+          const again = $(`button[data-show="${k}"]`, list); if (again) again.focus();
+          return;
+        }
         const b = e.target.closest('button[data-k]');
         if (!b || b.disabled) return;
         const order = state.ui.tabOrder, i = order.indexOf(b.dataset.k), j = i + Number(b.dataset.dir);
@@ -1261,8 +1391,8 @@ function openTabOrderSheet() {
         save(); applyTabOrder(); draw();
       });
       $('#tab-reset', sheet).addEventListener('click', () => {
-        state.ui.tabOrder = [...TAB_ORDER_DEFAULT];
-        save(); applyTabOrder(); draw(); toast('Tabs reset');
+        state.ui.tabOrder = [...TAB_ORDER_DEFAULT]; state.ui.tabsOff = [];
+        save(); render(); draw(); toast('Tabs reset');
       });
       draw();
     },
@@ -1308,6 +1438,8 @@ function viewNetWorth() {
 }
 
 function heroHTML(T) {
+  // Estimated interest from accounts with a rate (simple: balance × APY ÷ 12)
+  const earn = round2(state.categories.reduce((t, c) => t + c.items.reduce((u, i) => u + (i.rate ? (i.value * i.rate) / 100 / 12 : 0), 0), 0));
   const range = state.ui.chartRange;
   const pts = chartPoints(T.net, range);
   let change = '<div class="hero-change muted">&nbsp;</div>', chart;
@@ -1338,6 +1470,7 @@ function heroHTML(T) {
       <div class="chips">${chips}</div>
       ${alloc}
       ${hasLiab ? `<div class="hero-sub"><span>Assets <b class="num">${money(T.assets)}</b></span><button class="link-btn hero-link" data-action="tab" data-tab="debts">Debts <b class="num neg">${money(-T.liabilities)}</b> ›</button></div>` : ''}
+      ${earn ? `<div class="hero-sub" id="nw-interest"><span>Interest earned ≈ <b class="num pos">${money(earn, { whole: false })}</b>/mo</span><span>≈ <b class="num">${money(earn * 12, { whole: true })}</b>/yr</span></div>` : ''}
     </section>`;
 }
 
@@ -1373,10 +1506,11 @@ function itemReorderHTML(c, i, idx) {
 
 function itemHTML(c, i) {
   let dateHTML;
-  if (!i.updated) dateHTML = '<span class="item-date never">Tap to set value</span>';
+  const rate = i.rate != null ? `${i.rate}% APY · ` : '';
+  if (!i.updated) dateHTML = `<span class="item-date never">${rate}Tap to set value</span>`;
   else {
     const stale = daysBetween(i.updated, todayStr()) > STALE_DAYS;
-    dateHTML = `<span class="item-date${stale ? ' stale' : ''}">Updated ${fmtDate(i.updated)} · ${relDays(i.updated)}</span>`;
+    dateHTML = `<span class="item-date${stale ? ' stale' : ''}">${rate}Updated ${fmtDate(i.updated)} · ${relDays(i.updated)}</span>`;
   }
   return `<li><button class="item" data-action="edit-item" data-cat="${c.id}" data-id="${i.id}">
       <span class="item-main"><span class="item-name">${esc(i.name)}</span>${dateHTML}</span>
@@ -1540,7 +1674,7 @@ function viewDebts() {
     }
     const meta = [
       x.balance === 0 ? '<span class="pos">Paid off 🎉</span>' : '',
-      x.apr != null ? `${x.apr}% APR` : '',
+      x.apr != null ? `${x.apr}% APR` : x.balance > 0 && x.updated ? '<span class="never">Add APR</span>' : '',
       x.minPayment ? `${money(x.minPayment, m2)} min` : '',
     ].filter(Boolean);
     const stale = x.updated && daysBetween(x.updated, todayStr()) > STALE_DAYS;
@@ -1604,7 +1738,7 @@ function openDebtSheet(debtId) {
           <div class="money-field big"><span>$</span><input class="input num big" id="d-bal" inputmode="decimal" enterkeyhint="done" value="${rawNum(debt.balance)}"></div></label>
         <div class="preview num" id="d-preview"></div>
         <div class="row" style="margin-bottom:14px">
-          <label class="field grow" style="margin:0"><span>APR % (optional)</span><input class="input num" id="d-apr" inputmode="decimal" value="${debt.apr ?? ''}" placeholder="e.g. 22.9"></label>
+          <label class="field grow" style="margin:0"><span>Interest rate, APR %</span><input class="input num" id="d-apr" inputmode="decimal" value="${debt.apr ?? ''}" placeholder="e.g. 22.9"></label>
           <label class="field grow" style="margin:0"><span>Min / month</span><div class="money-field"><span>$</span><input class="input num" id="d-min" inputmode="decimal" value="${debt.minPayment != null ? rawNum(debt.minPayment) : ''}" placeholder="optional"></div></label>
         </div>
         <label class="field"><span>Last updated</span>
@@ -2012,6 +2146,208 @@ function addTradeFromForm(form) {
   toast(`Logged ${trade.ticker || 'trade'} ${money(trade.pnl, { sign: true, whole: false })}`);
 }
 
+/* ---------- 8g. Workout tab ---------- */
+/** Monday of the week that contains `day` ('YYYY-MM-DD'). */
+function weekStartOf(day) { const d = parseDate(day); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dateStr(d); }
+const fmtNum = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const findWorkout = (id) => state.workouts.find((w) => w.id === id);
+/** Exercises on a day, in the order they were logged. */
+const workoutsOn = (day) => state.workouts.filter((w) => w.date === day).sort((a, b) => a.ts - b.ts);
+
+/** "3 × 10 · 135 lb" or "30 min · 3.1 mi" (empty when no numbers were logged). */
+function workoutDetail(w) {
+  if (w.kind === 'time') return [w.minutes != null ? `${fmtNum(w.minutes)} min` : '', w.distance != null ? `${fmtNum(w.distance)} mi` : ''].filter(Boolean).join(' · ');
+  const sr = w.sets != null && w.reps != null ? `${w.sets} × ${w.reps}` : w.sets != null ? plural(w.sets, 'set') : w.reps != null ? `${w.reps} reps` : '';
+  return [sr, w.weight != null ? `${fmtNum(w.weight)} lb` : ''].filter(Boolean).join(' · ');
+}
+
+/** Totals for the week starting on Monday `start`. Volume = sets × reps × weight (1 set if sets is blank). */
+function workoutWeekStats(start) {
+  const end = addDays(start, 6);
+  const list = state.workouts.filter((w) => w.date >= start && w.date <= end);
+  const sum = (f) => round2(list.reduce((t, w) => t + (f(w) || 0), 0));
+  return {
+    list,
+    days: new Set(list.map((w) => w.date)).size,
+    skipped: state.workoutDays.filter((x) => x.skipped && x.date >= start && x.date <= end && !list.some((w) => w.date === x.date)).length,
+    sets: sum((w) => w.sets),
+    volume: sum((w) => (w.weight && w.reps ? (w.sets || 1) * w.reps * w.weight : 0)),
+    minutes: sum((w) => w.minutes),
+    distance: sum((w) => w.distance),
+  };
+}
+
+/** The skip/notes record for a day (created on request). */
+function workoutDayRecord(day, create = false) {
+  let r = state.workoutDays.find((x) => x.date === day);
+  if (!r && create) { r = { date: day, skipped: false, notes: '' }; state.workoutDays.push(r); }
+  return r || null;
+}
+/** Drop day records that no longer hold anything. */
+function pruneWorkoutDays() { state.workoutDays = state.workoutDays.filter((x) => x.skipped || x.notes.trim()); }
+
+/** Most recent earlier day on the same weekday (up to 8 weeks back) that has exercises. */
+function lastSameWeekday(day) {
+  for (let k = 1; k <= 8; k++) { const d = addDays(day, -7 * k); if (state.workouts.some((w) => w.date === d)) return d; }
+  return null;
+}
+
+/** Number inputs for one kind of exercise (both sets exist in the form; the other kind is hidden). */
+function workoutFieldsHTML(kind, d, current) {
+  const f = (name, label, unit, mode) => `<label><span>${label}${unit ? ` <small>(${unit})</small>` : ''}</span><input class="input num" name="${name}" value="${esc(d[name] ?? '')}" inputmode="${mode}" placeholder="–" autocomplete="off"></label>`;
+  return `<div class="wk-fields" data-kind="${kind}"${kind === current ? '' : ' hidden'}>${kind === 'strength'
+    ? f('sets', 'Sets', '', 'numeric') + f('reps', 'Reps', '', 'numeric') + f('weight', 'Weight', 'lb', 'decimal')
+    : f('minutes', 'Time', 'min', 'decimal') + f('distance', 'Distance', 'mi', 'decimal')}</div>`;
+}
+const WORKOUT_KINDS = [['strength', 'Sets &amp; reps'], ['time', 'Time &amp; distance']];
+
+function viewWorkout() {
+  const today = todayStr();
+  const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : today;
+  const start = weekStartOf(day), end = addDays(start, 6);
+  const W = workoutWeekStats(start);
+  const weeksAway = Math.round(daysBetween(weekStartOf(today), start) / 7);
+  const weekLabel = weeksAway === 0 ? 'This week' : weeksAway === -1 ? 'Last week' : weeksAway === 1 ? 'Next week' : weeksAway < 0 ? `${-weeksAway} weeks ago` : `In ${weeksAway} weeks`;
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  const range = `${fmtDate(start, { month: 'short', day: 'numeric' })} – ${fmtDate(end, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
+
+  const strip = Array.from({ length: 7 }, (_, i) => {
+    const ds = addDays(start, i), n = W.list.filter((w) => w.date === ds).length;
+    const skip = !n && !!workoutDayRecord(ds)?.skipped;
+    // Screen readers hear the visible "Wed 16" first, then the details
+    const more = `, ${fmtDate(ds, { weekday: 'long', month: 'long', day: 'numeric' })}${ds === today ? ', today' : ''}: ${n ? plural(n, 'exercise') : skip ? 'skipped' : 'nothing logged'}`;
+    return `<button type="button" class="wk-day${ds === today ? ' today' : ''}${n ? ' has' : ''}${skip ? ' skip' : ''}" data-action="wk-day" data-date="${ds}" aria-pressed="${ds === day}">
+      <span class="wk-dow">${fmtDate(ds, { weekday: 'short' })}</span>
+      <span class="wk-n">${parseDate(ds).getDate()}</span>
+      <span class="sr-only">${esc(more)}</span>
+      <span class="wk-dot" aria-hidden="true"></span>
+    </button>`;
+  }).join('');
+
+  const stats = [
+    [`${W.days}/7`, 'Days'],
+    [String(W.list.length), W.list.length === 1 ? 'Exercise' : 'Exercises'],
+    W.skipped ? [String(W.skipped), 'Skipped'] : null,
+    W.sets ? [fmtNum(W.sets), 'Sets'] : null,
+    W.volume ? [`${fmtNum(Math.round(W.volume))}`, 'Lb lifted'] : null,
+    W.minutes ? [fmtNum(Math.round(W.minutes)), 'Minutes'] : null,
+    W.distance ? [fmtNum(W.distance), 'Miles'] : null,
+  ].filter(Boolean).map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+
+  const items = workoutsOn(day);
+  const rows = items.map((w) => {
+    const sub = [workoutDetail(w), w.notes].filter(Boolean).map(esc).join(' · ');
+    return `<li><button class="item" data-action="edit-workout" data-id="${w.id}">
+        <span class="item-main"><span class="item-name">${esc(w.name)}</span><span class="item-date${sub ? '' : ' never'}">${sub || 'Tap to add sets, reps or time'}</span></span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button></li>`;
+  }).join('');
+  const rec = workoutDayRecord(day);
+  const skipped = !items.length && !!rec?.skipped;
+  const notes = rec?.notes || '';
+  const showNotes = !!notes.trim() || ui.workoutNotesOpen === day;
+  const copyFrom = items.length || skipped ? null : lastSameWeekday(day);
+  const copyN = copyFrom ? workoutsOn(copyFrom).length : 0;
+  const dayName = fmtDate(day, { weekday: 'long' });
+  const d = ui.workoutDraft;
+
+  // Autocomplete: every exercise name used before, most recent first
+  const names = [...new Set([...state.workouts].sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1)).map((w) => w.name))].slice(0, 80);
+
+  return `
+    <section class="card hero wk-hero">
+      <div class="wk-nav">
+        <button type="button" class="icon-btn" data-action="wk-week" data-dir="-1" aria-label="Previous week">${ICON.left}</button>
+        <div class="wk-range"><div class="hero-label">${weekLabel}</div><div class="wk-dates">${range}</div></div>
+        <button type="button" class="icon-btn" data-action="wk-week" data-dir="1" aria-label="Next week">${ICON.right}</button>
+      </div>
+      <div class="wk-strip" role="group" aria-label="Days of the week">${strip}</div>
+      <div class="wk-stats">${stats}</div>
+      ${weeksAway !== 0 ? '<button type="button" class="link-btn wk-back" data-action="wk-today">Back to today</button>' : ''}
+    </section>
+
+    <section class="card cat wk-daycard">
+      <header class="cat-head"><h2 class="cat-name">${day === today ? 'Today · ' : ''}${fmtDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}</h2>
+        <span class="cat-total muted small">${items.length ? plural(items.length, 'exercise') : skipped ? '<span class="tag tag-skip">Skipped</span>' : ''}</span></header>
+      ${rows ? `<ul class="items">${rows}</ul>` : skipped ? '' : `<p class="empty-cat">Nothing logged ${day === today ? 'today' : 'on this day'} yet. Add your first exercise below.</p>`}
+      ${items.length ? '' : `<button type="button" class="wk-skip" data-action="wk-skip" aria-pressed="${skipped}">
+        <span class="ring" aria-hidden="true">${skipped ? '✓' : ''}</span>
+        <span class="item-main"><span class="item-name">Skip day</span><span class="item-date">${skipped ? 'Marked as skipped. Tap to undo.' : 'Didn\'t make it to the gym'}</span></span>
+      </button>`}
+      ${copyFrom ? `<button type="button" class="btn btn-block wk-copy" data-action="wk-copy" data-from="${copyFrom}">Copy ${dayName}, ${fmtDate(copyFrom, { month: 'short', day: 'numeric' })} (${plural(copyN, 'exercise')})</button>` : ''}
+      ${skipped ? '' : `<form id="wk-add" class="qa wk-add" novalidate autocomplete="off">
+        <input class="input" name="name" value="${esc(d.name)}" placeholder="Exercise or activity, e.g. Bench press" maxlength="60" list="dl-exercises" aria-label="Exercise or activity" enterkeyhint="next">
+        ${segHTML('wkind', WORKOUT_KINDS, d.kind)}
+        ${workoutFieldsHTML('strength', d, d.kind)}${workoutFieldsHTML('time', d, d.kind)}
+        <p class="wk-hint" aria-live="polite"></p>
+        <button class="btn btn-primary btn-block" type="submit">Add to ${day === today ? 'today' : dayName}</button>
+      </form>`}
+      ${showNotes ? `<div class="wk-notes">
+        <label class="wk-notes-label" for="wk-notes-ta">Notes for ${day === today ? 'today' : dayName}</label>
+        <textarea id="wk-notes-ta" class="input wk-notes-ta" data-date="${day}" maxlength="2000" rows="3" placeholder="How did it go? Energy, PRs, anything to remember for next time">${esc(notes)}</textarea>
+        <button type="button" class="link-btn" data-action="wk-notes-remove">Remove notes</button>
+      </div>` : `<button type="button" class="add-row" data-action="wk-notes-open">${ICON.plus} Add notes for ${day === today ? 'today' : dayName}</button>`}
+    </section>
+    <datalist id="dl-exercises">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>`;
+}
+
+/** Show the number fields for one kind of exercise in a workout form (quick-add or edit). */
+function setWorkoutKind(form, kind) {
+  const seg = $('.seg[data-group="wkind"]', form);
+  seg.dataset.value = kind;
+  $$('button', seg).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === kind)));
+  $$('.wk-fields', form).forEach((f) => { f.hidden = f.dataset.kind !== kind; });
+}
+
+/** Read and check a workout form. Returns the fields, or null after flagging the first problem. */
+function readWorkoutForm(form) {
+  const name = form.elements.name.value.trim().replace(/\s+/g, ' ');
+  if (!name) { flagInvalid(form.elements.name); toast('Name the exercise, e.g. Squats or Run'); return null; }
+  const kind = $('.seg[data-group="wkind"]', form).dataset.value === 'time' ? 'time' : 'strength';
+  const out = { name: name.slice(0, 60), kind, sets: null, reps: null, weight: null, minutes: null, distance: null };
+  for (const f of kind === 'strength' ? ['sets', 'reps', 'weight'] : ['minutes', 'distance']) {
+    const el = form.elements[f], raw = el.value.trim();
+    if (!raw) continue;
+    const v = workoutNum(raw, f);
+    if (v === null) {
+      const [max, whole] = WORKOUT_FIELDS[f];
+      flagInvalid(el); toast(`${f[0].toUpperCase() + f.slice(1)} must be ${whole ? 'a whole number' : 'a number'} from 0 to ${fmtNum(max)}`);
+      return null;
+    }
+    out[f] = v;
+  }
+  return out;
+}
+
+/** Quick-add: log an exercise on the selected day, then clear the form (keeping the kind). */
+function addWorkoutFromForm(form) {
+  const data = readWorkoutForm(form);
+  if (!data) return;
+  const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+  state.workouts.push({ id: uid(), ts: Date.now(), date: day, ...data, notes: '' });
+  const rec = workoutDayRecord(day);
+  if (rec) { rec.skipped = false; pruneWorkoutDays(); }
+  save();
+  ui.workoutDraft = { name: '', kind: data.kind, sets: '', reps: '', weight: '', minutes: '', distance: '' };
+  if (document.activeElement) document.activeElement.blur();
+  render();
+  toast(`Added ${data.name}`);
+}
+
+/** Typing a name used before fills in last time's numbers (only while the number fields are empty). */
+function workoutAutofill(form) {
+  const d = ui.workoutDraft, name = d.name.trim().toLowerCase();
+  const hint = $('.wk-hint', form);
+  if (!name || Object.keys(WORKOUT_FIELDS).some((k) => String(d[k] ?? '').trim())) { if (hint && !name) hint.textContent = ''; return; }
+  const last = state.workouts.filter((w) => w.name.toLowerCase() === name)
+    .sort((a, b) => (a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1))[0];
+  if (!last) return;
+  d.kind = last.kind;
+  for (const k of Object.keys(WORKOUT_FIELDS)) { d[k] = last[k] == null ? '' : String(last[k]); form.elements[k].value = d[k]; }
+  setWorkoutKind(form, last.kind);
+  if (hint) hint.textContent = `Filled in from ${fmtDate(last.date, { weekday: 'short', month: 'short', day: 'numeric' })}${workoutDetail(last) ? `: ${workoutDetail(last)}` : ''}. Change anything before adding.`;
+}
+
 /* =============================================================================
    9. SHEETS (edit forms)
    ========================================================================== */
@@ -2021,7 +2357,7 @@ function openItemSheet(catId, itemId) {
   if (!cat) return;
   const item = itemId ? cat.items.find((i) => i.id === itemId) : null;
   const isNew = !item;
-  const orig = item ? { ...item } : { name: '', value: 0, updated: null };
+  const orig = item ? { ...item } : { name: '', value: 0, updated: null, rate: null };
   const isCar = /car|vehicle|auto|truck/i.test(cat.name);
   const placeholder = isCar ? 'e.g. 2019 Honda Civic' : 'e.g. High-yield savings';
   const catOptions = state.categories.map((c) => `<option value="${c.id}"${c.id === cat.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -2036,6 +2372,8 @@ function openItemSheet(catId, itemId) {
           <div class="money-field big"><span>$</span><input class="input num big" id="f-value" inputmode="decimal" enterkeyhint="done" value="${isNew || !orig.updated && !orig.value ? '' : rawNum(orig.value)}" placeholder="0.00"></div></label>
         <div class="field-error" id="f-err" hidden></div>
         <div class="preview num" id="f-preview"></div>
+        ${!isCar || orig.rate != null ? `<label class="field"><span>Interest rate, APY % (optional)</span>
+          <input class="input num" id="f-rate" inputmode="decimal" value="${orig.rate ?? ''}" placeholder="e.g. 4.25 for a high-yield savings account"></label>` : ''}
         <label class="field"><span>Last updated</span>
           <div class="row"><input class="input" type="date" id="f-date" value="${orig.updated || ''}"><button type="button" class="btn" id="f-today">Today</button></div></label>
         ${state.categories.length > 1 ? `<label class="field"><span>Category</span><select class="input" id="f-cat">${catOptions}</select></label>` : ''}
@@ -2078,12 +2416,15 @@ function openItemSheet(catId, itemId) {
         if (!Number.isFinite(v)) return showErr('Numbers only, e.g. 12500 or 12,500.50', valEl);
         if (v < 0) return showErr('Use a positive number. Debts go in the Debts tab.', valEl);
         if (v > 1e12) return showErr('That value looks too large.', valEl);
+        const rateEl = $('#f-rate', sheet);
+        const rate = rateEl ? parseRate(rateEl.value) : orig.rate;
+        if (Number.isNaN(rate)) return showErr('Interest rate should be a percentage from 0 to 100, e.g. 4.25', rateEl);
         const updated = isValidDateStr(dateEl.value) ? dateEl.value : (isNew ? todayStr() : orig.updated);
         const target = catEl ? findCat(catEl.value) || cat : cat;
 
-        if (isNew) target.items.push({ id: uid(), name, value: v, updated });
+        if (isNew) target.items.push({ id: uid(), name, value: v, updated, rate });
         else {
-          Object.assign(item, { name, value: v, updated });
+          Object.assign(item, { name, value: v, updated, rate });
           if (target !== cat) { cat.items.splice(cat.items.indexOf(item), 1); target.items.push(item); }
         }
         closeSheet();
@@ -2202,6 +2543,44 @@ function openTradeSheet(tradeId) {
         if (!(await confirmBox(`${t.ticker || 'Trade'} ${money(t.pnl, { sign: true, whole: false })} on ${fmtDate(t.date)}`, { title: 'Delete this trade?', ok: 'Delete', danger: true }))) return;
         state.trades = state.trades.filter((x) => x.id !== t.id);
         save(); closeSheet(); render(); toast('Trade deleted');
+      });
+    },
+  });
+}
+
+/** Edit an exercise: name, day, kind, numbers, notes; or delete it. */
+function openWorkoutSheet(workoutId) {
+  const w = findWorkout(workoutId);
+  if (!w) return;
+  const vals = Object.fromEntries(Object.keys(WORKOUT_FIELDS).map((k) => [k, w[k] == null ? '' : String(w[k])]));
+  openSheet({
+    title: 'Edit exercise',
+    body: `
+      <form id="wk-edit" novalidate autocomplete="off">
+        <label class="field"><span>Exercise or activity</span><input class="input" name="name" value="${esc(w.name)}" maxlength="60" list="dl-exercises"></label>
+        <label class="field"><span>Day</span><input class="input" type="date" name="date" value="${w.date}"></label>
+        <div class="field">${segHTML('wkind', WORKOUT_KINDS, w.kind)}</div>
+        <div class="field">${workoutFieldsHTML('strength', vals, w.kind)}${workoutFieldsHTML('time', vals, w.kind)}</div>
+        <label class="field"><span>Notes</span><input class="input" name="notes" value="${esc(w.notes)}" maxlength="300" placeholder="Optional, e.g. felt strong, new PR"></label>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger" id="wk-del">Delete</button>
+          <button type="submit" class="btn btn-primary grow">Save</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const form = $('#wk-edit', sheet);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = readWorkoutForm(form);
+        if (!data) return;
+        const date = form.elements.date.value;
+        Object.assign(w, data, { date: isValidDateStr(date) ? date : w.date, notes: form.elements.notes.value.trim().slice(0, 300) });
+        save(); closeSheet(); render(); toast('Exercise updated');
+      });
+      $('#wk-del', sheet).addEventListener('click', async () => {
+        if (!(await confirmBox(`${w.name}${workoutDetail(w) ? ` (${workoutDetail(w)})` : ''} on ${fmtDate(w.date, { weekday: 'short', month: 'short', day: 'numeric' })}`, { title: 'Delete this exercise?', ok: 'Delete', danger: true }))) return;
+        state.workouts = state.workouts.filter((x) => x.id !== w.id);
+        save(); closeSheet(); render(); toast('Exercise deleted');
       });
     },
   });
@@ -2370,11 +2749,11 @@ async function importData(input) {
   try {
     if (f.size > 20 * 1024 * 1024) throw new Error('File too large');
     const parsed = JSON.parse(await f.text());
-    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals) && !Array.isArray(parsed.goalLists))) throw new Error('Missing data');
+    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals) && !Array.isArray(parsed.goalLists) && !Array.isArray(parsed.workouts))) throw new Error('Missing data');
     const next = normalizeState(parsed);
     const items = next.categories.reduce((n, c) => n + c.items.length, 0);
     const when = parsed.exportedAt && !isNaN(new Date(parsed.exportedAt)) ? ` from ${fmtDateTime(parsed.exportedAt)}` : '';
-    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goalLists.reduce((n, l) => n + l.items.length, 0), 'goal/to-do')}, ${plural(next.trades.length, 'trade')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
+    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goalLists.reduce((n, l) => n + l.items.length, 0), 'goal/to-do')}, ${plural(next.trades.length, 'trade')}, ${plural(next.workouts.length, 'logged exercise')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
     if (!ok) return;
     await snapshotNow('Before import');
     if (cloud) cloud.hold = false;
@@ -2391,6 +2770,7 @@ async function importData(input) {
 function isEmptyState(s = state) {
   return !s.categories.some((c) => c.items.some((i) => i.value > 0))
     && !s.debts.length && !s.bills.length && !s.trades.length && !s.goalLists.some((l) => l.items.length)
+    && !s.workouts.length && !s.workoutDays.length
     && !s.strategy.some((x) => x.updated);
 }
 
@@ -2802,16 +3182,17 @@ const GUIDE_HELP = () => `# What Stackbook does
 A private tracker for your money and your trading, in one place. It's free, works offline, and **your data stays on this device**. Nobody else can see it.
 
 # The tabs
-- **Net Worth:** your total, everything you own minus everything you owe (from Debts). Tap any line to update its value; the date updates itself. **+ Add account** adds a line, **Reorder** moves lines, and the **⋯** menu renames, moves or deletes a section. **+ Add category** makes a new section. The chart builds itself, one point for each day you change something.
+- **Net Worth:** your total, everything you own minus everything you owe (from Debts). Tap any line to update its value; the date updates itself. Add an **interest rate (APY)** to savings accounts to see the interest they earn each month. **+ Add account** adds a line, **Reorder** moves lines, and the **⋯** menu renames, moves or deletes a section. **+ Add category** makes a new section. The chart builds itself, one point for each day you change something.
 - **Strategy:** your trading playbook. Tap **Edit**, type, and it saves as you go. Lines starting with \`- [ ]\` become tick boxes; **Reset checkboxes** clears them for the next day.
 - **Trades:** log a day trade in seconds: ticker, Long/Short, Gain/Loss, amount, **Add**. See today, this week, this month and all-time P&L, plus your win rate. Tap a trade to edit or delete it.
 - **Goals:** checklists, **Goals** and **To do** (add more with **+ Add list**). Tick an item off and it moves to Achieved/Done with the date. **Reorder** moves items; the **⋯** menu moves, renames or clears a list.
 - **Bills:** monthly bills with due day and autopay. Tap the circle when paid; everything resets on the 1st. Autopay bills tick themselves off on the due date.
-- **Debts:** one line per debt, name and balance, then **+**. Tap a debt to add its APR and minimum payment. **Reorder** arranges them. Debts are subtracted from your net worth automatically.
+- **Debts:** one line per debt, name and balance, then **+**. Tap a debt to add its interest rate (APR) and minimum payment; the tab shows the average APR and the interest it costs each month. **Reorder** arranges them. Debts are subtracted from your net worth automatically.
+- **Workout:** log each day's exercises. Type the exercise, pick **Sets & reps** (sets, reps, weight) or **Time & distance** (minutes, miles), then **Add**. Type a name you've used before and last time's numbers fill in. Tap a day in the week strip to see or log that day; the arrows change week, and the week's totals are at the top. Tap an exercise to edit, move or delete it. An empty day can **Copy** the same day from last week, or be ticked as a **Skip day** (shown as a dash). **Add notes** at the bottom of a day keeps notes for that day.
 
 # Handy buttons
-- **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting.
-- **Settings → Rearrange tabs:** change the order of the bottom buttons.
+- **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting. (Workout has no dollar amounts, so no eye.)
+- **Settings → Rearrange tabs:** change the order of the bottom buttons, or switch off the ones you don't use (their data is kept).
 - **Settings → Set a PIN:** asks for a PIN whenever the app opens.
 - **Settings → Net-worth numbers:** show cents or whole dollars.
 
@@ -2860,24 +3241,25 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
-  ['2.0.1', 'Dec 2026', ['Stackbook has its own web address: stackbook.us.com']],
-  ['2.0.0', 'Dec 2026', ['New name: Stackbook', 'Backups made simple: "Save a backup file" is now the main option, with a one-tap reminder on the Net Worth screen',
+  ['2.1.0', 'Dec 21, 2026', ['New Workout tab: log each day\'s exercises with sets, reps and weight, or time and distance', 'Week view with daily dots and weekly totals (days trained, sets, pounds lifted, minutes, miles)', 'Names you\'ve used before fill in last time\'s numbers; copy a day from last week in one tap', 'Mark a skip day, and add notes at the end of any day', 'Interest rates on savings: add an APY to any account and Net Worth shows the interest earned per month', 'Debts without an interest rate show "Add APR" as a reminder', 'Hide tabs you don\'t use: Settings → Rearrange tabs has an on/off switch for each tab']],
+  ['2.0.1', 'Dec 21, 2026', ['Stackbook has its own web address: stackbook.us.com']],
+  ['2.0.0', 'Dec 20, 2026', ['New name: Stackbook', 'Backups made simple: "Save a backup file" is now the main option, with a one-tap reminder on the Net Worth screen',
     'GitHub backup moved under Advanced in Settings', 'Easier to read and use: stronger text contrast, visible keyboard focus and better screen-reader support (WCAG 2.1 AA)',
     'Clearer notes that Stackbook is a record-keeping tool, not financial advice']],
-  ['1.9.2', 'Dec 2026', ['Fixed: long panels (like Settings) no longer slide under the iPhone status bar and get blurred', 'Panel titles and the close button stay visible while you scroll']],
-  ['1.9.1', 'Dec 2026', ['Help moved below Appearance in Settings']],
-  ['1.9.0', 'Dec 2026', ['Eye button on every tab: hides dollar amounts on that tab (each tab remembers its own setting)',
+  ['1.9.2', 'Dec 20, 2026', ['Fixed: long panels (like Settings) no longer slide under the iPhone status bar and get blurred', 'Panel titles and the close button stay visible while you scroll']],
+  ['1.9.1', 'Dec 20, 2026', ['Help moved below Appearance in Settings']],
+  ['1.9.0', 'Dec 20, 2026', ['Eye button on every tab: hides dollar amounts on that tab (each tab remembers its own setting)',
     'Settings → How to use this app, a built-in guide', 'Settings → How to share & keep data safe, a guide you can send to friends', 'This changelog']],
-  ['1.8.0', 'Dec 2026', ['Rearrange the bottom tabs (Settings → Rearrange tabs)']],
-  ['1.7.0', 'Dec 2026', ['Goals tab now has Goals and To do lists, plus any lists you add', 'Finished items collect under Achieved/Done with the date', 'Reorder items in a list; move, rename, clear or delete lists']],
-  ['1.6.0', 'Dec 2026', ['Reorder debts on the Debts tab']],
-  ['1.5.0', 'Dec 2026', ['Reorder the lines inside each Net Worth section']],
-  ['1.4.0', 'Dec 2026', ['Eye button to hide amounts on the Net Worth tab']],
-  ['1.3.1', 'Dec 2026', ['New bottom tab order: Net Worth, Strategy, Trades, Goals, Bills, Debts', 'Forgot your backup passphrase? You can now start a new backup']],
-  ['1.3.0', 'Dec 2026', ['Goals tab']],
-  ['1.2.0', 'Dec 2026', ['Automatic encrypted cloud backup', 'Restore points to undo mistakes', 'Share this app with a friend']],
-  ['1.1.0', 'Dec 2026', ['Bills tab with paid/unpaid tracking each month', 'Debts tab; debts subtract from net worth']],
-  ['1.0.0', 'Dec 2026', ['First release: Net Worth, Strategy and Day Trades, offline app, PIN lock, export/import']],
+  ['1.8.0', 'Dec 20, 2026', ['Rearrange the bottom tabs (Settings → Rearrange tabs)']],
+  ['1.7.0', 'Dec 20, 2026', ['Goals tab now has Goals and To do lists, plus any lists you add', 'Finished items collect under Achieved/Done with the date', 'Reorder items in a list; move, rename, clear or delete lists']],
+  ['1.6.0', 'Dec 20, 2026', ['Reorder debts on the Debts tab']],
+  ['1.5.0', 'Dec 20, 2026', ['Reorder the lines inside each Net Worth section']],
+  ['1.4.0', 'Dec 20, 2026', ['Eye button to hide amounts on the Net Worth tab']],
+  ['1.3.1', 'Dec 20, 2026', ['New bottom tab order: Net Worth, Strategy, Trades, Goals, Bills, Debts', 'Forgot your backup passphrase? You can now start a new backup']],
+  ['1.3.0', 'Dec 20, 2026', ['Goals tab']],
+  ['1.2.0', 'Dec 20, 2026', ['Automatic encrypted cloud backup', 'Restore points to undo mistakes', 'Share this app with a friend']],
+  ['1.1.0', 'Dec 20, 2026', ['Bills tab with paid/unpaid tracking each month', 'Debts tab; debts subtract from net worth']],
+  ['1.0.0', 'Dec 20, 2026', ['First release: Net Worth, Strategy and Day Trades, offline app, PIN lock, export/import']],
 ];
 
 /** Plain-text version of a guide (for sending in a text message or email). */
@@ -3165,6 +3547,11 @@ const actions = {
     seg.dataset.value = value;
     const group = seg.dataset.group;
     if (seg.closest('#qa-form')) ui.tradeDraft[group] = value;
+    else if (group === 'wkind') {
+      const form = seg.closest('form');
+      setWorkoutKind(form, value);
+      if (form.id === 'wk-add') ui.workoutDraft.kind = value;
+    }
     else if (group === 'theme') { state.settings.theme = value; save(); applyTheme(); }
     else if (group === 'money') { state.settings.wholeDollars = value === 'whole'; save(); render(); }
   },
@@ -3288,6 +3675,45 @@ const actions = {
   /* --- trades --- */
   'edit-trade': (el) => openTradeSheet(el.dataset.id),
   'more-trades'() { ui.tradeLimit += 100; render(); },
+
+  /* --- workout --- */
+  'wk-day'(el) { flushPendingSaves(); ui.workoutDay = el.dataset.date; ui.workoutNotesOpen = null; render(); },
+  'wk-week'(el) {
+    flushPendingSaves();
+    const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+    ui.workoutDay = addDays(day, 7 * Number(el.dataset.dir)); ui.workoutNotesOpen = null; render();
+  },
+  'wk-today'() { flushPendingSaves(); ui.workoutDay = null; ui.workoutNotesOpen = null; render(); },
+  'edit-workout': (el) => openWorkoutSheet(el.dataset.id),
+  'wk-copy'(el) {
+    const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+    const from = workoutsOn(el.dataset.from);
+    if (!from.length) return;
+    const now = Date.now();
+    from.forEach((w, i) => state.workouts.push({ ...w, id: uid(), ts: now + i, date: day, notes: '' }));
+    save(); render(); toast(`Copied ${plural(from.length, 'exercise')}. Tap one to change it.`);
+  },
+  'wk-skip'() {
+    const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+    if (workoutsOn(day).length) return;
+    const r = workoutDayRecord(day, true);
+    r.skipped = !r.skipped;
+    pruneWorkoutDays(); save(); render();
+    toast(r.skipped ? 'Marked as a skip day' : 'Skip removed');
+  },
+  'wk-notes-open'() {
+    ui.workoutNotesOpen = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+    render();
+    const ta = $('#wk-notes-ta'); if (ta) ta.focus();
+  },
+  async 'wk-notes-remove'() {
+    flushPendingSaves();
+    const day = isValidDateStr(ui.workoutDay) ? ui.workoutDay : todayStr();
+    const r = workoutDayRecord(day);
+    if (r && r.notes.trim() && !(await confirmBox('The notes for this day will be deleted.', { title: 'Remove notes?', ok: 'Remove', danger: true }))) return;
+    if (r) { r.notes = ''; pruneWorkoutDays(); save(); }
+    ui.workoutNotesOpen = null; render();
+  },
 };
 
 document.addEventListener('click', (e) => {
@@ -3302,6 +3728,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'qa-form') { e.preventDefault(); addTradeFromForm(e.target); }
   else if (e.target.id === 'debt-add') { e.preventDefault(); addDebtFromForm(e.target); }
   else if (e.target.matches('.list-add')) { e.preventDefault(); addListItemFromForm(e.target); }
+  else if (e.target.id === 'wk-add') { e.preventDefault(); addWorkoutFromForm(e.target); }
 });
 
 document.addEventListener('input', (e) => {
@@ -3318,6 +3745,18 @@ document.addEventListener('input', (e) => {
   // Debt quick-add line: keep what's typed across re-renders
   if (t.form && t.form.id === 'debt-add' && t.name) { ui.debtDraft[t.name] = t.value; return; }
   if (t.form && t.form.matches('.list-add')) { ui.listDrafts[t.form.dataset.list] = t.value; return; }
+  // Workout quick-add: keep the draft; a name used before fills in last time's numbers
+  if (t.form && t.form.id === 'wk-add' && t.name) {
+    ui.workoutDraft[t.name] = t.value;
+    if (t.name === 'name') workoutAutofill(t.form);
+    return;
+  }
+  // Workout day notes: save as you type
+  if (t.matches('.wk-notes-ta')) {
+    workoutDayRecord(t.dataset.date, true).notes = t.value.replace(/\r\n?/g, '\n').slice(0, 2000);
+    scheduleStrategySave(); // shared "save shortly after typing stops" timer
+    return;
+  }
   // Strategy editor: autosave as you type
   if (t.matches('.strat-title, .strat-body')) {
     const s = findSection(t.dataset.id);
