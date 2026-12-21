@@ -41,6 +41,9 @@ NET WORTH
   - Values not updated in 30+ days are highlighted so you know what
     to refresh. "Mark all updated today" confirms everything at once.
   - A chart of your net worth over time builds itself as you go.
+  - Showing your phone to someone? Tap the EYE icon at the top to hide
+    every amount on this screen as "$ ••••••". Tap it again to show
+    them. It stays hidden until you tap it, even if you close the app.
 
 STRATEGY
   Your trading rules and notes: risk rules, entries, exits, position
@@ -150,6 +153,8 @@ the data can be gone for good:
     Everyone who uses the link has their own separate, private data.
   - Optional PIN lock (Settings > "Set a PIN"): hides the app behind
     a 4–6 digit PIN whenever it opens.
+  - Eye icon on the Net Worth screen: instantly hides your amounts
+    when someone can see your screen.
 
 
 ---------------------------------------------------------------------

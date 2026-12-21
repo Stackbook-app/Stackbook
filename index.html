@@ -202,6 +202,7 @@ main {
   border: 0; border-radius: 12px; background: none; color: var(--muted);
 }
 .icon-btn:active { background: var(--surface-2); }
+#btn-hide.on { color: var(--accent-text); }
 .link-btn { background: none; border: 0; color: var(--accent-text); padding: 8px 0; font-weight: 600; font-size: .85rem; min-height: 36px; }
 
 .input {
@@ -475,6 +476,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
   <header class="topbar">
     <h1 id="title">Net Worth</h1>
     <div class="actions">
+      <button class="icon-btn" id="btn-hide" data-action="toggle-hide" aria-label="Hide amounts" aria-pressed="false" hidden></button>
       <button class="icon-btn" id="btn-lock" data-action="lock" aria-label="Lock app" hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </button>
@@ -539,7 +541,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.3.1';
+const APP_VERSION    = '1.4.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -559,6 +561,8 @@ const ICON = {
   up:    svg('<path d="M6 15l6-6 6 6"/>'),
   down:  svg('<path d="M6 9l6 6 6-6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
+  eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 22),
+  eyeOff: svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>', 22),
 };
 
 /* =============================================================================
@@ -606,7 +610,9 @@ const FMT = {
   2: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   0: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
 };
+const MASK = '$ ••••••';
 function money(n, opts = {}) {
+  if (ui.maskMoney) return MASK; // privacy mode (eye button), see render()
   const whole = opts.whole ?? state.settings.wholeDollars;
   const v = Number(n) || 0;
   const str = FMT[whole ? 0 : 2].format(Math.abs(v));
@@ -687,7 +693,7 @@ function defaultState() {
     goals: [],
     strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
     trades: [],
-    ui: { tab: 'networth', chartRange: '3M' },
+    ui: { tab: 'networth', chartRange: '3M', hideAmounts: false },
   };
 }
 
@@ -781,6 +787,7 @@ function normalizeState(s) {
     ui: {
       tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
       chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
+      hideAmounts: !!s.ui?.hideAmounts,
     },
   };
   // History: valid points only, one per day (last wins), sorted oldest → newest.
@@ -817,6 +824,7 @@ const ui = {
   debtDraft: { name: '', balance: '' },
   goalDraft: '',
   locked: false,
+  maskMoney: false,      // true only while rendering a masked view
   pin: '',
   hiddenAt: 0,
 };
@@ -1110,6 +1118,12 @@ function render() {
   const tab = state.ui.tab;
   $('#title').textContent = TAB_TITLES[tab];
   $('#btn-lock').hidden = !state.settings.pinHash;
+  const hide = state.ui.hideAmounts, eyeBtn = $('#btn-hide');
+  eyeBtn.hidden = tab !== 'networth';
+  eyeBtn.innerHTML = hide ? ICON.eyeOff : ICON.eye;
+  eyeBtn.setAttribute('aria-pressed', String(hide));
+  eyeBtn.setAttribute('aria-label', hide ? 'Show amounts' : 'Hide amounts');
+  eyeBtn.classList.toggle('on', hide);
   $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const view = $('#view');
   if (tab === 'bills') view.innerHTML = viewBills();
@@ -1117,7 +1131,11 @@ function render() {
   else if (tab === 'goals') view.innerHTML = viewGoals();
   else if (tab === 'strategy') view.innerHTML = viewStrategy();
   else if (tab === 'trades') view.innerHTML = viewTrades();
-  else view.innerHTML = viewNetWorth();
+  else {
+    // Privacy mode: every money() call in the Net Worth view returns "$ ••••••"
+    ui.maskMoney = hide;
+    try { view.innerHTML = viewNetWorth(); } finally { ui.maskMoney = false; }
+  }
   // Grow strategy textareas to fit their content
   $$('textarea.strat-body', view).forEach(autosize);
 }
@@ -1168,7 +1186,7 @@ function heroHTML(T) {
     const first = pts[0].total, delta = round2(pts[pts.length - 1].total - first);
     const pct = first ? (delta / Math.abs(first)) * 100 : null;
     const cls = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'muted';
-    change = `<div class="hero-change ${cls} num">${delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} ${money(Math.abs(delta))}${pct != null ? ` (${Math.abs(pct).toFixed(1)}%)` : ''} <span class="muted">· ${RANGE_LABELS[range]}</span></div>`;
+    change = `<div class="hero-change ${cls} num">${delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} ${money(Math.abs(delta))}${pct != null && !ui.maskMoney ? ` (${Math.abs(pct).toFixed(1)}%)` : ''} <span class="muted">· ${RANGE_LABELS[range]}</span></div>`;
     chart = sparklineSVG(pts, delta < 0 ? 'var(--neg)' : 'var(--pos)');
   } else {
     chart = '<div class="spark-empty">Your net-worth chart builds itself, one snapshot per day, as you update values.</div>';
@@ -1179,13 +1197,13 @@ function heroHTML(T) {
   const assetCats = T.cats.filter((x) => x.sub > 0);
   const alloc = T.assets > 0 ? `
     <div class="alloc">${assetCats.map((x) => `<i style="width:${(x.sub / T.assets * 100).toFixed(2)}%;background:${x.color}"></i>`).join('')}</div>
-    <div class="legend">${assetCats.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.c.name)} ${Math.round(x.sub / T.assets * 100)}%</span>`).join('')}</div>` : '';
+    <div class="legend">${assetCats.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.c.name)}${ui.maskMoney ? '' : ` ${Math.round(x.sub / T.assets * 100)}%`}</span>`).join('')}</div>` : '';
   const hasLiab = state.debts.length > 0;
 
   return `
     <section class="card hero">
       <div class="hero-label">Total Net Worth</div>
-      <div class="hero-total num${T.net < 0 ? ' neg' : ''}" id="nw-total">${money(T.net)}</div>
+      <div class="hero-total num${T.net < 0 && !ui.maskMoney ? ' neg' : ''}" id="nw-total">${money(T.net)}</div>
       ${change}
       ${chart}
       <div class="chips">${chips}</div>
@@ -1388,7 +1406,7 @@ function viewDebts() {
       <div class="hero-total num${T.liabilities ? ' neg' : ''}">${money(T.liabilities ? -T.liabilities : 0)}</div>
       <div class="hero-change muted">${debts.length ? stats : 'Nothing owed. Nice!'}</div>
       ${avgApr != null ? `<div class="hero-sub"><span>Avg APR <b class="num">${avgApr.toFixed(1)}%</b></span><span>Interest ≈ <b class="num neg">${money(interest, m2)}</b>/mo</span></div>` : ''}
-      <div class="hero-sub"><span>Net worth after debts</span><b class="num${T.net < 0 ? ' neg' : ''}">${money(T.net)}</b></div>
+      <div class="hero-sub"><span>Net worth after debts</span><b class="num${T.net < 0 && !state.ui.hideAmounts ? ' neg' : ''}">${state.ui.hideAmounts ? MASK : money(T.net)}</b></div>
     </section>
 
     <section class="card cat">
@@ -2597,6 +2615,11 @@ const actions = {
 
   /* --- net worth --- */
   range(el) { state.ui.chartRange = el.dataset.range; save(); render(); },
+  'toggle-hide'() {
+    state.ui.hideAmounts = !state.ui.hideAmounts;
+    save(); render();
+    toast(state.ui.hideAmounts ? 'Amounts hidden. Tap the eye to show them.' : 'Amounts shown');
+  },
   'edit-item': (el) => openItemSheet(el.dataset.cat, el.dataset.id),
   'add-item': (el) => openItemSheet(el.dataset.cat, null),
   'cat-menu': (el) => openCategorySheet(el.dataset.id),
