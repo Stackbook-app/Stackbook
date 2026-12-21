@@ -1,4 +1,6 @@
-# Going public: Phase 0 checklist (free version)
+# Going public: launch checklist
+
+Stackbook is free and stays free: no paid plans, ads or in-app purchases.
 
 Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 
@@ -6,7 +8,7 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 | Repository | Visibility | What it is |
 |---|---|---|
 | `stackbook` | **Private** | This repo. All current work (v2.0.0+), live at **https://stackbook.us.com**. The new site is published from here. |
-| `networth-tracker` | Public | Frozen at v1.9.2. Serves the old link (`…github.io/networth-tracker/`) for people already using it until they move. |
+| `networth-tracker` | Public, **archived** (read-only) | Frozen at v1.9.3, which shows a "moved to stackbook.us.com" notice. Its GitHub Pages site still serves the old link (`…github.io/networth-tracker/`). |
 
 ## Done in the app
 - ✅ New name: **Stackbook** (internal IDs unchanged so existing data, PINs and backups keep working)
@@ -16,7 +18,7 @@ Status key: ✅ done in the code · 👤 needs you · ⚖️ needs a lawyer
 - ✅ Draft **Terms of Use** and **Privacy Policy** plus a one-time "I'm 18+ and I agree" screen, **switched off** until filled in and reviewed (`LEGAL` in `index.html`, section 10e). A test blocks going live while any `[PLACEHOLDER]` remains.
 - ✅ **Publishing step:** `npm run build` puts only the app's files in `_site/`. README, checklists, tests, license and package files are never on the website.
 - ✅ **Security headers** (`_headers`): Content-Security-Policy, no framing by other sites, no referrer, camera/mic/location off, HTTPS-only, always-fresh updates, and `no-transform` so Cloudflare can't add its analytics script to the page
-- ✅ Automated tests (426 checks in 16 suites) run against the published site with those headers, on every push (repo → **Actions**)
+- ✅ Automated tests (429 checks in 16 suites) run against the published site with those headers, on every push (repo → **Actions**)
 - ✅ `LICENSE` (all rights reserved) and `SECURITY.md`
 
 ## Your steps, in this order
@@ -41,13 +43,13 @@ Bought at Cloudflare Registrar. 👤 Keep **auto-renew** on, and confirm the reg
 From then on, every push to `main` in this repo redeploys the site automatically.
 
 ### 4. 👤⚖️ Finish the legal pages
-1. Send **"Stackbook: Legal review for public launch and paid plans"** to a New Jersey tech/startup lawyer. Ask for a flat fee covering questions Q1–Q9 first.
+1. Send the legal review document to a New Jersey tech/startup lawyer, and ask for a flat fee to review the Terms of Use and Privacy Policy for a **free** app (no payments, no accounts, data kept on the user's device).
 2. Tell Claude the operator name, hosting provider ("Cloudflare, Inc."), effective date and the lawyer's changes. Claude fills in `LEGAL` and `LICENSE` and switches the legal pages on.
 
 ### 5. 👤 Move people from the old link
-1. New address: **https://stackbook.us.com**. ✅ `GUIDE.txt` points there, and the in-app share link uses whatever address the app is opened at. 👤 Once the domain is connected, approve Claude adding a **"Stackbook has moved"** notice to the old app (the public `networth-tracker` repo).
+1. New address: **https://stackbook.us.com**. ✅ `GUIDE.txt` points there, and the in-app share link uses whatever address the app is opened at. ✅ The old app (v1.9.3) shows a **"Stackbook has moved"** notice on every tab with these steps.
 2. Everyone: in the old app, Settings → **Save a backup file** (Export) → open the new address in Safari → Share → **Add to Home Screen** → Settings → **Restore from a backup file** → delete the old icon.
-3. After everyone has moved, archive or delete the public `networth-tracker` repo. The old link then stops working.
+3. ✅ Archived the public `networth-tracker` repo (Dec 21, 2026). Archiving only makes the repo read-only: **the old link keeps working** and keeps showing the moved notice. To take the old address offline for good, turn off GitHub Pages in that repo (Settings → Pages) or delete the repo, but only once everyone has moved. To change the old app again, unarchive it first (Settings → Danger Zone).
 
 ## After launch
 - Keep the dedicated inbox monitored.

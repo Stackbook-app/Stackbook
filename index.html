@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 ================================================================================
-  STACKBOOK: net worth & trading tracker — a private, offline, single-file PWA
+  STACKBOOK: net worth & trading tracker — a free, private, offline, single-file PWA
 ================================================================================
 
   WHAT IT IS
@@ -697,7 +697,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.3.1';
+const APP_VERSION    = '2.3.2';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -2996,7 +2996,7 @@ function openSettings() {
       <button type="button" class="btn btn-block" id="s-changelog">What's new · v${APP_VERSION}</button>
       <a class="btn btn-block" id="s-suggest" style="margin-top:8px" href="${suggestionLink()}">💡 Send a suggestion</a>
       <p class="helptext">Opens your email app with a message to <b>${esc(LEGAL.email)}</b>. Ideas, bugs and questions are all welcome.</p>
-      <p class="helptext">${APP_NAME} is a personal record-keeping tool. It doesn't give financial, investment or tax advice.</p>
+      <p class="helptext">${APP_NAME} is free: no paid plans, ads or in-app purchases. It's a personal record-keeping tool and doesn't give financial, investment or tax advice.</p>
 
       <div class="section-title">Help</div>
       <button type="button" class="btn btn-block" id="s-help">📖 How to use this app</button>
@@ -3572,7 +3572,7 @@ async function shareApp() {
 const appLink = () => (location.protocol === 'file:' ? '(your hosted app link)' : location.href.split('#')[0].split('?')[0]);
 
 const GUIDE_HELP = () => `# What Stackbook does
-A private tracker for your money and your trading, in one place. It's free, works offline, and **your data stays on this device**. Nobody else can see it.
+A private tracker for your money, your goals and more, in one place. It's free (no paid plans, ads or in-app purchases), works offline, and **your data stays on this device**. Nobody else can see it.
 
 # The tabs
 - **Net Worth:** your total, everything you own minus everything you owe (from Debts). Tap any line to update its value; the date updates itself. Add an **interest rate (APY)** to savings accounts to see the interest they earn each month. **+ Add account** adds a line, **Reorder** moves lines, and the **⋯** menu renames, moves or deletes a section. **+ Add category** makes a new section. The chart builds itself, one point for each day you change something.
@@ -3637,6 +3637,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.2', 'Dec 21, 2026', ['Stackbook is free for good: no paid plans, ads or in-app purchases (now stated in Settings → About and the Terms)']],
   ['2.3.1', 'Dec 21, 2026', ['New default tab order: Net Worth, Calendar, Goals, Bills, Debts, Workout, Strategy, Trades', 'If you never rearranged your tabs, they move to the new order once; tabs you arranged or switched off stay as you set them', 'Calendar: the Add event button now sits under the selected day in the Day and Month views', 'Settings → About: Send a suggestion opens your email app with a message to us']],
   ['2.3.0', 'Dec 21, 2026', ['New Calendar tab with Day, Month and Year views: tap a date to see what\'s on it', 'Add events with an optional time and notes, one-off or repeating every week, month or year', 'Bills show on their due date every month, with amount and paid status', 'Shows only what\'s scheduled (no repeats of other tabs\' activity); switch it off in Settings → Rearrange tabs like any tab', 'Settings: About (with What\'s new) moved up, above Help']],
   ['2.2.1', 'Dec 21, 2026', ['Appearance: the "Match phone" theme is now called Auto (same as in Settings), so it fits on one line at bigger text sizes']],
@@ -3753,7 +3754,7 @@ ${APP_NAME} is a personal record-keeping tool. You enter your own numbers and no
 We give you a personal, non-exclusive, non-transferable, revocable license to use the App. You agree not to misuse the App or interfere with how it works, not to copy, sell or redistribute the App or its code except as the law allows, and not to use it for anything unlawful.
 
 # 5. Changes and availability
-The App is currently free. We may change, suspend or discontinue the App or any feature at any time. If we materially change these Terms, we will ask you to review and accept them in the App before you continue using it.
+The App is free to use. There are no fees, paid plans, ads or in-app purchases. We may change, suspend or discontinue the App or any feature at any time. If we materially change these Terms, we will ask you to review and accept them in the App before you continue using it.
 
 # 6. Disclaimer of warranties
 To the fullest extent permitted by law, the App is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose and non-infringement. We do not promise that the App will be error-free or that data will never be lost.

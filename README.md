@@ -1,9 +1,9 @@
 # Stackbook: Net Worth & Trading Tracker (PWA)
 
-A private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L, workouts and a calendar.
-It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
+A free, private, offline, mobile-first app for tracking your net worth, monthly bills, debts, goals, trading rules, day-trade P&L, workouts and a calendar.
+It's free for everyone, with no paid plans, ads or in-app purchases. It's 100% client-side: no server of its own, no tracking. Data lives on your device, with optional encrypted backup to your own GitHub account.
 
-**Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.2 in the public `networth-tracker` repo) stays up until users move. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
+**Live at <https://stackbook.us.com>** (Cloudflare Pages). **Private repo.** The website publishes only the app's files (see *Host it*). The old public address (`…github.io/networth-tracker/`, frozen at v1.9.3 in the public `networth-tracker` repo, now archived) stays up and tells people the app has moved. **Guide to send to friends:** [GUIDE.txt](GUIDE.txt)
 
 **Going public?** Follow [LAUNCH-CHECKLIST.md](LAUNCH-CHECKLIST.md).
 
@@ -89,12 +89,12 @@ One hosted copy can serve any number of people, and each person's data stays sep
 
 ## 6. Updating after you edit the code
 
-Bump `VERSION` in `sw.js` (e.g. `v2.3.1` → `v2.4.0`) every time you deploy.
+Bump `VERSION` in `sw.js` (e.g. `v2.3.2` → `v2.4.0`) every time you deploy.
 Installed copies download the new version in the background and use it on the next launch.
 
 ## For developers
 
-**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (426 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
+**Automated tests:** `npm ci` once, then `npm test`. This runs all suites in `tests/` (429 checks) against a local copy of the app in a phone-sized headless browser, in roughly 2 minutes. `npm test -- goals` runs only the suites whose name contains "goals". The same tests run automatically on GitHub for every push (see the repo's **Actions** tab). When you add a feature, add checks for it to a suite.
 
 - **Releases:** add an entry to `CHANGELOG` (section 10d of `index.html`) with the release date written like `Dec 21, 2026` (a test checks the format), bump `APP_VERSION`, `VERSION` in `sw.js` and `version` in `package.json`. The in-app guides (`GUIDE_HELP`, `GUIDE_SHARE`) live in the same section.
 
