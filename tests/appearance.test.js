@@ -52,7 +52,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.keyboard.press('Escape');
   const tabFont = await p.$eval('.tabbar .tab', (e) => getComputedStyle(e).fontSize);
   const tooWide = await p.$$eval('.tabbar .tab', (e) => e.filter((t) => t.querySelector('span').getBoundingClientRect().width > t.getBoundingClientRect().width - 1).map((t) => t.dataset.tab));
-  assert(tabFont === '9.5px' && !tooWide.length, `bottom bar labels don't grow with Text size, so all 8 fit (${tabFont})${tooWide.length ? ': too wide ' + tooWide.join() : ''}`);
+  assert(parseFloat(tabFont) <= 9.5 && !tooWide.length, `bottom bar labels don't grow with Text size, so all 8 fit (${tabFont})${tooWide.length ? ': too wide ' + tooWide.join() : ''}`);
   const over = [];
   for (const t of ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout']) {
     await p.click(`.tab[data-tab=${t}]`);

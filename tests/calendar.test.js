@@ -167,11 +167,15 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(old[0] === 0 && old[1].endsWith('workout,calendar') && old[2] === 'trades', 'older data: no events, Calendar added at the end, switched-off tabs untouched');
   assert(await p.evaluate(() => !isEmptyState({ ...normalizeState({}), calendarEvents: [{ id: 'a' }] })), 'a device with only calendar events is not treated as empty (cloud backup safety)');
 
-  // ---- 8 tab labels fit on small and regular iPhones
-  for (const width of [375, 390]) {
-    await p.setViewportSize({ width, height: 700 }); await p.waitForTimeout(100);
-    const over = await p.$$eval('.tabbar .tab', (e) => e.filter((t) => t.querySelector('span').getBoundingClientRect().width > t.getBoundingClientRect().width - 1).map((t) => t.dataset.tab));
-    assert(!over.length, `all 8 tab labels fit at ${width}px${over.length ? ': ' + over.join() : ''}`);
+  // ---- 8 tab labels fit on small and regular phones, also with a wide font (some Android/desktop fonts)
+  const overflowing = () => p.$$eval('.tabbar .tab', (e) => e.filter((t) => !t.hidden && t.querySelector('span').getBoundingClientRect().width > t.getBoundingClientRect().width - 1).map((t) => t.dataset.tab));
+  for (const wide of [false, true]) {
+    if (wide) await p.addStyleTag({ content: '.tabbar .tab { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' });
+    for (const width of [375, 390]) {
+      await p.setViewportSize({ width, height: 700 }); await p.waitForTimeout(150);
+      const over = await overflowing(), fs = await p.$eval('.tabbar .tab', (e) => getComputedStyle(e).fontSize);
+      assert(!over.length && parseFloat(fs) >= 8, `all 8 tab labels fit at ${width}px${wide ? ' with a wide font' : ''} (${fs})${over.length ? ': ' + over.join() : ''}`);
+    }
   }
 
   console.log(errs.length ? 'ERRORS: ' + errs.join('\n') : 'No console errors');

@@ -185,7 +185,7 @@ main {
   flex: 1; min-width: 0; max-width: 200px; min-height: 58px; padding: 0 1px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   background: none; border: 0; color: var(--muted);
-  font-size: 10.25px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; /* fixed: 7 labels must fit at any Text size */
+  font-size: var(--tab-fs, 10.25px); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; /* fixed px (ignores Text size); fitTabLabels() shrinks it if a label would not fit */
 }
 .tab svg { width: 23px; height: 23px; }
 .tab[aria-selected="true"] { color: var(--accent-text); }
@@ -451,7 +451,7 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 .cal-mini-grid span.has { background: var(--accent); color: #fff; font-weight: 700; }
 .cal-mini-grid span.today { box-shadow: inset 0 0 0 1.5px var(--accent-text); color: var(--text); font-weight: 800; }
 .cal-mini-grid span.has.today { color: #fff; box-shadow: 0 0 0 1.5px var(--accent-text); } /* today + event: keep white on the highlight */
-.tabbar[data-count="8"] .tab { font-size: 9.5px; letter-spacing: -.02em; }
+.tabbar[data-count="8"] .tab { font-size: var(--tab-fs, 9.5px); letter-spacing: -.02em; }
 
 /* ---------- Bills ---------- */
 .warn { color: var(--warn); }
@@ -1439,7 +1439,22 @@ function applyTabOrder() {
   if (current !== state.ui.tabOrder.join()) state.ui.tabOrder.forEach((k) => { const b = $(`.tab[data-tab="${k}"]`, nav); if (b) nav.appendChild(b); });
   $$('.tab', nav).forEach((b) => { b.hidden = state.ui.tabsOff.includes(b.dataset.tab); });
   nav.dataset.count = String(state.ui.tabOrder.length - state.ui.tabsOff.length); // 8 tabs → slightly smaller labels
+  fitTabLabels();
 }
+
+/** Shrink the bottom-bar labels just enough that the widest one fits its button, whatever font the
+    device uses (iPhone's font is narrow; some Android and desktop fonts are wider). Never below 8px. */
+function fitTabLabels() {
+  const nav = $('.tabbar');
+  nav.style.removeProperty('--tab-fs');
+  const tabs = $$('.tab', nav).filter((b) => !b.hidden);
+  if (!tabs.length) return;
+  const base = parseFloat(getComputedStyle(tabs[0]).fontSize);
+  const worst = Math.max(...tabs.map((b) => b.querySelector('span').getBoundingClientRect().width / Math.max(1, b.clientWidth - 2)));
+  if (worst > 1) nav.style.setProperty('--tab-fs', `${Math.max(8, Math.floor((base / worst) * 0.97 * 4) / 4)}px`);
+}
+window.addEventListener('resize', fitTabLabels);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTabLabels);
 
 /** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right), and switch tabs on or off. */
 function openTabOrderSheet() {
