@@ -294,6 +294,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .reorder-row .item-value { margin-right: 6px; }
 .reorder-row .icon-btn { color: var(--accent-text); background: var(--surface-2); width: 40px; height: 40px; margin-left: 4px; }
 .reorder-row .icon-btn:disabled { opacity: .25; }
+.reorder-row .tab-icon { color: var(--muted); display: grid; place-items: center; width: 30px; margin-right: 8px; }
 .empty-cat { color: var(--faint); font-size: .9rem; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--border); }
 .bottom-actions { display: grid; gap: 10px; margin-top: 4px; }
 
@@ -551,7 +552,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.7.0';
+const APP_VERSION    = '1.8.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -561,6 +562,7 @@ const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
 const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
 const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts' };
+const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts']; // bottom bar, left → right
 
 /* Small inline SVG icon set (stroke = currentColor). */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -707,7 +709,7 @@ function defaultState() {
     ],
     strategy: DEFAULT_STRATEGY.map(([title, body]) => ({ id: uid(), title, body, updated: null })),
     trades: [],
-    ui: { tab: 'networth', chartRange: '3M', hideAmounts: false },
+    ui: { tab: 'networth', chartRange: '3M', hideAmounts: false, tabOrder: [...TAB_ORDER_DEFAULT] },
   };
 }
 
@@ -814,6 +816,11 @@ function normalizeState(s) {
       tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
       chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
       hideAmounts: !!s.ui?.hideAmounts,
+      // Any valid tabs in the saved order first, then any missing ones (e.g. tabs added in a later version)
+      tabOrder: (() => {
+        const saved = Array.isArray(s.ui?.tabOrder) ? s.ui.tabOrder.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
+        return [...saved, ...TAB_ORDER_DEFAULT.filter((k) => !saved.includes(k))];
+      })(),
     },
   };
   // History: valid points only, one per day (last wins), sorted oldest → newest.
@@ -1151,6 +1158,7 @@ function render() {
   eyeBtn.setAttribute('aria-pressed', String(hide));
   eyeBtn.setAttribute('aria-label', hide ? 'Show amounts' : 'Hide amounts');
   eyeBtn.classList.toggle('on', hide);
+  applyTabOrder();
   $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   const view = $('#view');
   if (tab === 'bills') view.innerHTML = viewBills();
@@ -1165,6 +1173,54 @@ function render() {
   }
   // Grow strategy textareas to fit their content
   $$('textarea.strat-body', view).forEach(autosize);
+}
+
+/** Put the bottom-bar buttons in the user's chosen order (only re-arranges; styling is unchanged). */
+function applyTabOrder() {
+  const nav = $('.tabbar');
+  const current = $$('.tab', nav).map((b) => b.dataset.tab).join();
+  if (current === state.ui.tabOrder.join()) return;
+  state.ui.tabOrder.forEach((k) => { const b = $(`.tab[data-tab="${k}"]`, nav); if (b) nav.appendChild(b); });
+}
+
+/** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right). */
+function openTabOrderSheet() {
+  openSheet({
+    title: 'Rearrange tabs',
+    body: `
+      <p class="helptext" style="margin:0 0 10px">Top of this list = far left of the bottom bar. Changes apply right away.</p>
+      <ul class="items" id="tab-order"></ul>
+      <button type="button" class="btn btn-block" id="tab-reset" style="margin-top:14px">Reset to original order</button>`,
+    onMount(sheet) {
+      const list = $('#tab-order', sheet);
+      const draw = () => {
+        const order = state.ui.tabOrder;
+        list.innerHTML = order.map((k, i) => {
+          const icon = $(`.tabbar .tab[data-tab="${k}"] svg`);
+          const label = $(`.tabbar .tab[data-tab="${k}"] span`).textContent;
+          return `<li class="reorder-row">
+            <span class="tab-icon" aria-hidden="true">${icon ? icon.outerHTML : ''}</span>
+            <span class="item-main"><span class="item-name">${esc(label)}</span></span>
+            <button type="button" class="icon-btn" data-k="${k}" data-dir="-1" aria-label="Move ${esc(label)} left"${i === 0 ? ' disabled' : ''}>${ICON.up}</button>
+            <button type="button" class="icon-btn" data-k="${k}" data-dir="1" aria-label="Move ${esc(label)} right"${i === order.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
+          </li>`;
+        }).join('');
+      };
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-k]');
+        if (!b || b.disabled) return;
+        const order = state.ui.tabOrder, i = order.indexOf(b.dataset.k), j = i + Number(b.dataset.dir);
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
+        save(); applyTabOrder(); draw();
+      });
+      $('#tab-reset', sheet).addEventListener('click', () => {
+        state.ui.tabOrder = [...TAB_ORDER_DEFAULT];
+        save(); applyTabOrder(); draw(); toast('Tabs reset');
+      });
+      draw();
+    },
+  });
 }
 
 function applyTheme() {
@@ -2119,6 +2175,7 @@ function openSettings() {
       <div class="section-title">Appearance</div>
       <div class="setting-row"><span>Theme</span>${segHTML('theme', [['dark', 'Dark'], ['light', 'Light']], st.theme)}</div>
       <div class="setting-row"><span>Net-worth numbers</span>${segHTML('money', [['cents', '$1,234.56'], ['whole', '$1,235']], st.wholeDollars ? 'whole' : 'cents')}</div>
+      <button type="button" class="btn btn-block" id="s-tabs">Rearrange tabs…</button>
 
       <div class="section-title">Cloud backup (protects against a lost or new phone)</div>
       ${cloud ? `
@@ -2187,6 +2244,7 @@ function openSettings() {
       });
 
       // Backup & safety
+      $('#s-tabs', sheet).addEventListener('click', openTabOrderSheet);
       $('#s-snaps', sheet).addEventListener('click', openRestorePoints);
       $('#s-share', sheet).addEventListener('click', shareApp);
       if (cloud) {

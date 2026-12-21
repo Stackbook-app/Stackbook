@@ -16,7 +16,7 @@ It's 100% client-side: no server of its own, no tracking. Data lives on your dev
 | **Bills** | One line per monthly bill (amount, due day, autopay). Tap the circle to tick a bill off as paid. Shows the monthly and yearly totals, paid vs. left this month, overdue and next-up alerts. Everything resets to unpaid on the 1st. Autopay bills count as paid once their due date passes. |
 | **Debts** | Add a debt in one line (name + balance). **Reorder** arranges the list. Tap a line to add an optional APR and minimum payment. Shows total debt, monthly minimums, weighted APR and estimated monthly interest. The total is subtracted from net worth. |
 
-The ⚙︎ menu (top right) has a dark/light theme, cents or whole dollars, **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
+The ⚙︎ menu (top right) has a dark/light theme, cents or whole dollars, **Rearrange tabs** (bottom-bar order), **automatic encrypted cloud backup**, **restore points**, export/import of a JSON file, **Share this app**, an optional **PIN lock**, and Erase all data.
 
 ## Files
 

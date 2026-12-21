@@ -87,7 +87,8 @@ DEBTS
   Your debts are automatically subtracted from your net worth.
 
 SETTINGS: the icon in the TOP-RIGHT corner (three little sliders)
-  Dark/light mode, backups (see below), an optional PIN lock, and
+  Dark/light mode, "Rearrange tabs" (change the order of the 6 buttons
+  along the bottom), backups (see below), an optional PIN lock, and
   "Share this app with a friend".
 
 
