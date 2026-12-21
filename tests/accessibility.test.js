@@ -55,6 +55,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
     await soft(`${theme} · rearrange tabs (one switched off)`); await p.click('#tab-order button[data-show=trades]'); await p.keyboard.press('Escape');
     await p.click('.tab[data-tab=networth]');
     await p.click('[data-action=settings]'); await soft(`${theme} · settings`);
+    await p.click('#s-look'); await p.click('.swatch[data-accent=purple]'); await soft(`${theme} · appearance panel`);
+    await p.click('.swatch[data-accent=blue]'); await p.keyboard.press('Escape'); await p.click('[data-action=settings]');
     await p.click('#s-changelog'); await soft(`${theme} · changelog`); await p.keyboard.press('Escape');
     await p.click('.item:has-text("Checking")'); await soft(`${theme} · edit value panel`); await p.keyboard.press('Escape');
     await p.click('.tab[data-tab=networth]'); await p.click('.cat:has-text("Cash") [data-action=reorder-cat]'); await soft(`${theme} · reorder mode`); await p.click('[data-action=reorder-done]');
