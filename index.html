@@ -289,6 +289,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 .cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-top: 1px solid var(--border); }
 .cat-foot .add-row { width: auto; flex: 1; border-top: 0; }
 .cat-foot .reorder-link { flex: none; color: var(--muted); }
+.cat-head .reorder-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); padding: 0; min-height: 44px; }
 .reorder-row { display: flex; align-items: center; gap: 2px; min-height: 60px; border-top: 1px solid var(--border); }
 .reorder-row .item-value { margin-right: 6px; }
 .reorder-row .icon-btn { color: var(--accent-text); background: var(--surface-2); width: 40px; height: 40px; margin-left: 4px; }
@@ -548,7 +549,7 @@ textarea.input { padding: 12px 14px; line-height: 1.5; resize: none; min-height:
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '1.5.0';
+const APP_VERSION    = '1.6.0';
 const APP_ID         = 'networth-tracker';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
 const SCHEMA_VERSION = 1;                // bump + migrate in normalizeState() if the shape changes
@@ -833,7 +834,7 @@ const ui = {
   goalDraft: '',
   locked: false,
   maskMoney: false,
-  reorderCat: null,      // id of the Net Worth section currently in Reorder mode      // true only while rendering a masked view
+  reorderCat: null,      // Net Worth section id (or 'debts') currently in Reorder mode      // true only while rendering a masked view
   pin: '',
   hiddenAt: 0,
 };
@@ -1408,7 +1409,16 @@ function viewDebts() {
     minTotal ? `${money(minTotal, m2)}/mo minimums` : '',
   ].filter(Boolean).join(' · ');
 
-  const rows = debts.map((x) => {
+  const reordering = ui.reorderCat === 'debts';
+  const rows = debts.map((x, idx) => {
+    if (reordering) {
+      return `<li class="reorder-row">
+        <span class="item-main"><span class="item-name">${esc(x.name)}</span></span>
+        <span class="item-value num${x.balance ? ' neg' : ''}">${money(x.balance ? -x.balance : 0)}</span>
+        <button class="icon-btn" data-action="debt-move" data-id="${x.id}" data-dir="-1" aria-label="Move ${esc(x.name)} up"${idx === 0 ? ' disabled' : ''}>${ICON.up}</button>
+        <button class="icon-btn" data-action="debt-move" data-id="${x.id}" data-dir="1" aria-label="Move ${esc(x.name)} down"${idx === debts.length - 1 ? ' disabled' : ''}>${ICON.down}</button>
+      </li>`;
+    }
     const meta = [
       x.balance === 0 ? '<span class="pos">Paid off 🎉</span>' : '',
       x.apr != null ? `${x.apr}% APR` : '',
@@ -1433,13 +1443,16 @@ function viewDebts() {
     </section>
 
     <section class="card cat">
-      <header class="cat-head"><h2 class="cat-name">Debts</h2><span class="cat-total muted small">Tap a line to edit</span></header>
+      <header class="cat-head"><h2 class="cat-name">Debts</h2>${debts.length > 1 && !reordering
+        ? `<button class="link-btn reorder-link" data-action="reorder-cat" data-id="debts">${ICON.sort} Reorder</button>`
+        : `<span class="cat-total muted small">${reordering ? '' : 'Tap a line to edit'}</span>`}</header>
       ${rows ? `<ul class="items">${rows}</ul>` : '<p class="empty-cat">Add one line per debt: credit cards, car loan, student loans, mortgage…</p>'}
+      ${reordering ? `<div class="cat-foot"><span class="muted small">Tap the arrows to move debts</span><button class="btn btn-sm btn-primary" data-action="reorder-done">Done</button></div>` : `
       <form id="debt-add" class="debt-add" novalidate autocomplete="off">
         <input class="input" name="name" value="${esc(d.name)}" placeholder="Debt name" maxlength="80" aria-label="Debt name" enterkeyhint="next">
         <div class="money-field"><span>$</span><input class="input num" name="balance" value="${esc(d.balance)}" inputmode="decimal" placeholder="Balance" aria-label="Balance owed" enterkeyhint="done"></div>
         <button class="btn btn-primary" type="submit" aria-label="Add debt">${ICON.plus}</button>
-      </form>
+      </form>`}
     </section>
     <p class="helptext" style="text-align:center">Debts are subtracted from your net worth automatically.</p>`;
 }
@@ -2647,6 +2660,12 @@ const actions = {
   'add-item': (el) => openItemSheet(el.dataset.cat, null),
   'reorder-cat'(el) { ui.reorderCat = el.dataset.id; render(); },
   'reorder-done'() { ui.reorderCat = null; render(); toast('Order saved'); },
+  'debt-move'(el) {
+    const arr = state.debts, i = arr.findIndex((x) => x.id === el.dataset.id), j = i + Number(el.dataset.dir);
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    save(); render();
+  },
   'item-move'(el) {
     const c = findCat(el.dataset.cat);
     if (!c) return;

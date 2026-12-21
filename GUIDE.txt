@@ -75,6 +75,7 @@ BILLS
 DEBTS
   Type a name and balance (e.g. "Visa", 2500) and tap +. That's it.
   Tap a debt to add its interest rate (APR) and minimum payment.
+  "Reorder" (top of the list) lets you arrange your debts in any order.
   Shows your total debt, monthly minimums and estimated interest.
   Your debts are automatically subtracted from your net worth.
 
