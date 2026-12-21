@@ -5,10 +5,11 @@
 ================================================================================
 
   WHAT IT IS
-    A personal app with seven tabs: Net Worth, Strategy (your trading rules),
+    A personal app with eight tabs: Net Worth, Strategy (your trading rules),
     Trades (a day-trade P&L log), Goals (checklists: Goals, To do, or your own),
     Bills (monthly bills checklist), Debts (each debt as a line,
-    subtracted from net worth) and Workout (a daily exercise log). Everything is stored in this browser's localStorage.
+    subtracted from net worth), Workout (a daily exercise log) and Calendar
+    (your events plus bill due dates). Everything is stored in this browser's localStorage.
     There is no server, no account and no network call for your data.
 
   FILES
@@ -417,6 +418,41 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 .wk-notes .link-btn { color: var(--muted); }
 .wk-daycard > .add-row { margin-top: 12px; }
 
+/* ---------- Calendar ---------- */
+.cal-head { display: grid; gap: 10px; }
+.cal-nav { display: flex; align-items: center; gap: 4px; margin: 0 -10px; }
+.cal-title { flex: 1; text-align: center; margin: 0; font-size: 1.12rem; font-weight: 750; }
+.cal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cal-month { padding: 12px 10px; }
+.cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-dow span { text-align: center; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); padding-bottom: 6px; }
+.cal-cell { min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 6px 0 4px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); }
+.cal-cell.out .cal-n { color: var(--faint); }
+.cal-cell.today .cal-n { color: var(--accent-text); font-weight: 800; }
+.cal-cell[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); }
+.cal-n { font-size: .95rem; font-weight: 650; line-height: 1.2; }
+.cal-dots { display: flex; gap: 3px; min-height: 6px; }
+.cal-dots i, .cal-legend i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.d-event { background: var(--accent-text); }
+.d-bill { background: var(--warn); }
+.cal-legend { display: flex; justify-content: center; gap: 16px; margin-top: 8px; font-size: .75rem; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-item { position: relative; padding-left: 14px; }
+.cal-bar { position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 4px; }
+.k-event .cal-bar { background: var(--accent-text); }
+.k-bill .cal-bar { background: var(--warn); }
+.cal-year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+.cal-mini { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 8px 8px; border-radius: 12px; border: 1px solid var(--border); background: none; color: var(--text); text-align: left; }
+.cal-mini.now { border-color: var(--accent); }
+.cal-mini-name { font-weight: 750; font-size: .95rem; padding-left: 2px; }
+.cal-mini-n { font-size: .72rem; color: var(--muted); padding-left: 2px; margin-bottom: 4px; }
+.cal-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.cal-mini-grid span { font-size: .6rem; line-height: 1.6; text-align: center; color: var(--muted); border-radius: 4px; font-variant-numeric: tabular-nums; }
+.cal-mini-grid span.has { background: var(--accent); color: #fff; font-weight: 700; }
+.cal-mini-grid span.today { box-shadow: inset 0 0 0 1.5px var(--accent-text); color: var(--text); font-weight: 800; }
+.cal-mini-grid span.has.today { color: #fff; box-shadow: 0 0 0 1.5px var(--accent-text); } /* today + event: keep white on the highlight */
+.tabbar[data-count="8"] .tab { font-size: 9.5px; letter-spacing: -.02em; }
+
 /* ---------- Bills ---------- */
 .warn { color: var(--warn); }
 .progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 14px 0 0; }
@@ -625,6 +661,10 @@ body.is-consent #app { visibility: hidden; }
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>
       <span>Workout</span>
     </button>
+    <button class="tab" role="tab" data-action="tab" data-tab="calendar">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7.5 13h.01M12 13h.01M16.5 13h.01M7.5 17h.01M12 17h.01" stroke-width="2.6"/></svg>
+      <span>Calendar</span>
+    </button>
   </nav>
 </div>
 
@@ -655,7 +695,7 @@ body.is-consent #app { visibility: hidden; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.2.1';
+const APP_VERSION    = '2.3.0';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -665,8 +705,8 @@ const LOCK_AFTER_MS  = 60 * 1000;        // re-lock if the app was in the backgr
 const RANGES       = { '1M': 30, '3M': 91, '1Y': 365, 'All': Infinity };
 const RANGE_LABELS = { '1M': 'past month', '3M': 'past 3 months', '1Y': 'past year', 'All': 'all time' };
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f472b6', '#2dd4bf', '#fb923c', '#a3e635', '#94a3b8'];
-const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts', workout: 'Workout' };
-const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout']; // bottom bar, left → right
+const TAB_TITLES = { networth: 'Net Worth', strategy: 'Strategy', trades: 'Day Trades', goals: 'Goals', bills: 'Bills', debts: 'Debts', workout: 'Workout', calendar: 'Calendar' };
+const TAB_ORDER_DEFAULT = ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts', 'workout', 'calendar']; // bottom bar, left → right
 const NO_MONEY_TABS = ['workout']; // tabs without dollar amounts: no eye button
 /* Appearance (Settings → Customize appearance). Each accent: [name, button color (white text ≥4.5:1),
    link color on dark/black backgrounds, link color on light backgrounds]. All pass WCAG AA. */
@@ -679,6 +719,9 @@ const ACCENTS = {
   teal:   ['Teal',   '#0f766e', '#5eead4', '#0f766e'],
   slate:  ['Slate',  '#475569', '#cbd5e1', '#475569'],
 };
+/* Calendar: how an event repeats. Monthly/yearly events on a day a month doesn't have (the 31st, Feb 29) fall on its last day. */
+const CAL_REPEATS = { none: "Doesn't repeat", weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
+const CAL_VIEWS = ['day', 'month', 'year'];
 const TEXT_SIZES = { standard: ['Standard', '100%'], large: ['Large', '112.5%'], larger: ['Larger', '125%'] };
 
 /* Small inline SVG icon set (stroke = currentColor). */
@@ -798,6 +841,7 @@ function cyrb53(str, seed = 0) {
      workouts:   [{ id, ts, date, name, kind: 'strength'|'time', sets, reps, weight (lb),
                     minutes, distance (mi), notes }]   // one exercise on one day; unused numbers are null
      workoutDays: [{ date, skipped, notes }]       // per-day extras on the Workout tab: skip day, day notes
+     calendarEvents: [{ id, date, title, time: 'HH:MM'|'' (all day), repeat: 'none'|'weekly'|'monthly'|'yearly', notes }]
      ui:         { tab, chartRange, hidden: { tab: true }, tabOrder: [tab…], tabsOff: [tab…] }
    }
    ========================================================================== */
@@ -833,7 +877,8 @@ function defaultState() {
     trades: [],
     workouts: [],
     workoutDays: [],
-    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabsOff: [] },
+    calendarEvents: [],
+    ui: { tab: 'networth', chartRange: '3M', hidden: {}, tabOrder: [...TAB_ORDER_DEFAULT], tabsOff: [], calView: 'month' },
   };
 }
 
@@ -970,6 +1015,16 @@ function normalizeState(s) {
       });
       return [...byDay.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
     })(),
+    calendarEvents: Array.isArray(s.calendarEvents)
+      ? s.calendarEvents.filter((e) => e && typeof e === 'object' && String(e.title ?? '').trim() && isValidDateStr(e.date)).map((e) => ({
+          id: id(e.id),
+          date: e.date,
+          title: str(e.title, 80).trim(),
+          time: typeof e.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : '',
+          repeat: CAL_REPEATS[e.repeat] ? e.repeat : 'none',
+          notes: str(e.notes, 500),
+        }))
+      : [],
     ui: {
       tab: TAB_TITLES[s.ui?.tab] ? s.ui.tab : 'networth',
       chartRange: RANGES[s.ui?.chartRange] ? s.ui.chartRange : '3M',
@@ -982,6 +1037,7 @@ function normalizeState(s) {
         return [...saved, ...TAB_ORDER_DEFAULT.filter((k) => !saved.includes(k))];
       })(),
       // Tabs switched off in Settings → Rearrange tabs (hidden from the bottom bar; data kept). Never all of them.
+      calView: CAL_VIEWS.includes(s.ui?.calView) ? s.ui.calView : 'month',
       tabsOff: (() => {
         const off = Array.isArray(s.ui?.tabsOff) ? s.ui.tabsOff.filter((k, i, a) => TAB_TITLES[k] && a.indexOf(k) === i) : [];
         return off.length >= TAB_ORDER_DEFAULT.length ? [] : off;
@@ -1046,6 +1102,7 @@ const ui = {
   listDrafts: {},        // Goals tab: text typed into each list's add box, by list id
   workoutDay: null,      // Workout tab: selected day 'YYYY-MM-DD' (null = today)
   workoutNotesOpen: null, // Workout tab: day whose (empty) notes box was opened
+  calDay: null,          // Calendar tab: selected day 'YYYY-MM-DD' (null = today)
   workoutDraft: { name: '', kind: 'strength', sets: '', reps: '', weight: '', minutes: '', distance: '' },
   locked: false,
   maskMoney: false,
@@ -1368,6 +1425,7 @@ function render() {
     else if (tab === 'strategy') view.innerHTML = viewStrategy();
     else if (tab === 'trades') view.innerHTML = viewTrades();
     else if (tab === 'workout') view.innerHTML = viewWorkout();
+    else if (tab === 'calendar') view.innerHTML = viewCalendar();
     else view.innerHTML = viewNetWorth();
   } finally { ui.maskMoney = false; }
   // Grow strategy textareas to fit their content
@@ -1380,6 +1438,7 @@ function applyTabOrder() {
   const current = $$('.tab', nav).map((b) => b.dataset.tab).join();
   if (current !== state.ui.tabOrder.join()) state.ui.tabOrder.forEach((k) => { const b = $(`.tab[data-tab="${k}"]`, nav); if (b) nav.appendChild(b); });
   $$('.tab', nav).forEach((b) => { b.hidden = state.ui.tabsOff.includes(b.dataset.tab); });
+  nav.dataset.count = String(state.ui.tabOrder.length - state.ui.tabsOff.length); // 8 tabs → slightly smaller labels
 }
 
 /** Settings → "Rearrange tabs…": move bottom-bar tabs up (= left) or down (= right), and switch tabs on or off. */
@@ -2445,6 +2504,162 @@ function workoutAutofill(form) {
   if (hint) hint.textContent = `Filled in from ${fmtDate(last.date, { weekday: 'short', month: 'short', day: 'numeric' })}${workoutDetail(last) ? `: ${workoutDetail(last)}` : ''}. Change anything before adding.`;
 }
 
+/* ---------- 8h. Calendar tab ---------- */
+/* Shows only what is scheduled on a date: your own events (one-off or repeating) and bills on their
+   due day. It deliberately does not repeat other tabs' activity (value updates, trades, workouts). */
+const daysInMonth = (y, m0) => new Date(y, m0 + 1, 0).getDate(); // m0: 0 = January
+const findEvent = (id) => state.calendarEvents.find((e) => e.id === id);
+
+/** Does the event happen on `day`? */
+function eventOn(ev, day) {
+  if (day < ev.date) return false;
+  if (ev.repeat === 'none') return day === ev.date;
+  if (ev.repeat === 'weekly') return daysBetween(ev.date, day) % 7 === 0;
+  const [y, m, d] = day.split('-').map(Number), [, em, ed] = ev.date.split('-').map(Number);
+  const onDay = d === Math.min(ed, daysInMonth(y, m - 1));
+  if (ev.repeat === 'monthly') return onDay;
+  if (ev.repeat === 'yearly') return m === em && onDay;
+  return false;
+}
+
+/** Bills due on `day` (every month, on the due day or the month's last day). None while the Bills tab is off. */
+function billsOn(day) {
+  if (state.ui.tabsOff.includes('bills')) return [];
+  const [y, m, d] = day.split('-').map(Number), last = daysInMonth(y, m - 1);
+  return state.bills.filter((b) => Math.min(b.dueDay, last) === d).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Everything on a day: events (all-day first, then by time) and bills. */
+function calendarDay(day) {
+  const events = state.calendarEvents.filter((e) => eventOn(e, day))
+    .sort((a, b) => (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : a.title.localeCompare(b.title));
+  return { events, bills: billsOn(day) };
+}
+
+/** "14:30" → "2:30 PM" */
+function fmtTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** A bill's status on a due day: only the current month is tracked (like the Bills tab). */
+function billDayStatus(b, day) {
+  const today = todayStr(), mk = day.slice(0, 7);
+  if (mk < today.slice(0, 7)) return { label: 'Bill', cls: '' };
+  if (b.paid.includes(mk)) return { label: 'Bill · Paid', cls: 'pos' };
+  if (b.autopay) return { label: day <= today ? 'Bill · Autopaid' : 'Bill · Autopay', cls: day <= today ? 'pos' : '' };
+  if (day < today) return { label: 'Bill · Overdue', cls: 'neg' };
+  if (day === today) return { label: 'Bill · Due today', cls: 'warn' };
+  return { label: 'Bill · Due', cls: '' };
+}
+
+function calendarAgendaHTML(day) {
+  const today = todayStr(), { events, bills } = calendarDay(day);
+  const rows = [
+    ...events.map((e) => {
+      const sub = [e.time ? fmtTime(e.time) : 'All day', e.repeat !== 'none' ? CAL_REPEATS[e.repeat] : '', e.notes].filter(Boolean).map((x) => maskText(esc(x))).join(' · ');
+      return `<li><button class="item cal-item k-event" data-action="edit-event" data-id="${e.id}">
+        <span class="cal-bar" aria-hidden="true"></span>
+        <span class="item-main"><span class="item-name">${maskText(esc(e.title))}</span><span class="item-date">${sub}</span></span>
+        <span class="chev" aria-hidden="true">›</span></button></li>`;
+    }),
+    ...bills.map((b) => {
+      const st = billDayStatus(b, day);
+      return `<li><button class="item cal-item k-bill" data-action="cal-bill" data-id="${b.id}">
+        <span class="cal-bar" aria-hidden="true"></span>
+        <span class="item-main"><span class="item-name">${esc(b.name)}</span><span class="item-date ${st.cls}">${st.label}</span></span>
+        <span class="item-value num">${money(b.amount, { whole: false })}</span>
+        <span class="chev" aria-hidden="true">›</span></button></li>`;
+    }),
+  ].join('');
+  const n = events.length + bills.length;
+  const label = fmtDate(day, { month: 'short', day: 'numeric' });
+  return `<section class="card cat cal-agenda">
+      <header class="cat-head"><h2 class="cat-name">${day === today ? 'Today · ' : ''}${fmtDate(day, { weekday: 'long', month: 'short', day: 'numeric', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</h2>
+        <span class="cat-total muted small">${n ? plural(n, 'item') : ''}</span></header>
+      ${rows ? `<ul class="items">${rows}</ul>` : '<p class="empty-cat">Nothing scheduled.</p>'}
+      <button type="button" class="add-row" data-action="cal-add">${ICON.plus} Add event on ${label}</button>
+    </section>`;
+}
+
+/** One cell of the month grid. */
+function calCellHTML(ds, month, day, today) {
+  const { events, bills } = calendarDay(ds);
+  const what = [events.length ? plural(events.length, 'event') : '', bills.length ? `${plural(bills.length, 'bill')} due` : ''].filter(Boolean).join(', ') || 'nothing scheduled';
+  const dots = `${events.length ? '<i class="d-event"></i>' : ''}${bills.length ? '<i class="d-bill"></i>' : ''}`;
+  return `<button type="button" class="cal-cell${ds.slice(0, 7) !== month ? ' out' : ''}${ds === today ? ' today' : ''}" data-action="cal-day" data-date="${ds}" aria-pressed="${ds === day}">
+      <span class="cal-n">${parseDate(ds).getDate()}</span><span class="sr-only">, ${esc(fmtDate(ds, { weekday: 'long', month: 'long', day: 'numeric' }))}${ds === today ? ', today' : ''}: ${what}</span>
+      <span class="cal-dots" aria-hidden="true">${dots}</span></button>`;
+}
+
+function viewCalendar() {
+  const today = todayStr();
+  const day = isValidDateStr(ui.calDay) ? ui.calDay : today;
+  const view = state.ui.calView;
+  const [y, m] = day.split('-').map(Number);
+  const unit = { day: 'day', month: 'month', year: 'year' }[view];
+  const title = view === 'day' ? fmtDate(day, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })
+    : view === 'month' ? fmtDate(day, { month: 'long', year: 'numeric' }) : String(y);
+  const atToday = view === 'day' ? day === today : view === 'month' ? day.slice(0, 7) === today.slice(0, 7) : day.slice(0, 4) === today.slice(0, 4);
+
+  let body = '';
+  if (view === 'month') {
+    const month = day.slice(0, 7), first = `${month}-01`;
+    const start = weekStartOf(first), cells = Math.ceil((daysBetween(start, first) + daysInMonth(y, m - 1)) / 7) * 7;
+    const grid = Array.from({ length: cells }, (_, i) => calCellHTML(addDays(start, i), month, day, today)).join('');
+    const legend = [state.calendarEvents.length ? '<span><i class="d-event"></i>Events</span>' : '', !state.ui.tabsOff.includes('bills') && state.bills.length ? '<span><i class="d-bill"></i>Bills</span>' : ''].filter(Boolean).join('');
+    body = `<section class="card cal-month">
+        <div class="cal-dow" aria-hidden="true">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="cal-grid" role="group" aria-label="${esc(title)}">${grid}</div>
+        ${legend ? `<div class="cal-legend" aria-hidden="true">${legend}</div>` : ''}
+      </section>${calendarAgendaHTML(day)}`;
+  } else if (view === 'year') {
+    const minis = Array.from({ length: 12 }, (_, i) => {
+      const mk = `${y}-${pad(i + 1)}`, first = `${mk}-01`, start = weekStartOf(first);
+      const dim = daysInMonth(y, i), lead = daysBetween(start, first);
+      let n = 0;
+      const cells = Array.from({ length: lead }, () => '<span></span>').join('') + Array.from({ length: dim }, (_, k) => {
+        const ds = `${mk}-${pad(k + 1)}`, has = state.calendarEvents.some((e) => eventOn(e, ds));
+        if (has) n++;
+        return `<span class="${has ? 'has' : ''}${ds === today ? ' today' : ''}">${k + 1}</span>`;
+      }).join('');
+      const name = fmtDate(first, { month: 'long' });
+      return `<button type="button" class="cal-mini${mk === today.slice(0, 7) ? ' now' : ''}" data-action="cal-month" data-month="${mk}">
+          <span class="cal-mini-name">${name}<span class="sr-only"> ${y}</span></span>
+          <span class="cal-mini-n">${n ? plural(n, 'event day') : 'No events'}</span>
+          <span class="cal-mini-grid" aria-hidden="true">${cells}</span></button>`;
+    }).join('');
+    body = `<section class="card cal-year">${minis}</section>
+      <p class="helptext" style="text-align:center">Highlighted days have events. Bills show in the Month and Day views. Tap a month to open it.</p>`;
+  } else {
+    body = calendarAgendaHTML(day);
+  }
+
+  return `
+    <section class="card cal-head">
+      ${segHTML('calView', [['day', 'Day'], ['month', 'Month'], ['year', 'Year']], view)}
+      <div class="cal-nav">
+        <button type="button" class="icon-btn" data-action="cal-nav" data-dir="-1" aria-label="Previous ${unit}">${ICON.left}</button>
+        <h2 class="cal-title">${esc(title)}</h2>
+        <button type="button" class="icon-btn" data-action="cal-nav" data-dir="1" aria-label="Next ${unit}">${ICON.right}</button>
+      </div>
+      <div class="cal-actions">
+        ${atToday ? '' : '<button type="button" class="btn btn-sm" data-action="cal-today">Today</button>'}
+        <button type="button" class="btn btn-sm btn-primary" data-action="cal-add">${ICON.plus} Add event</button>
+      </div>
+    </section>
+    ${body}`;
+}
+
+/** Move the selected day by whole days, months or years (keeping the day of the month where it exists). */
+function calShift(day, view, dir) {
+  if (view === 'day') return addDays(day, dir);
+  const [y, m, d] = day.split('-').map(Number);
+  const ny = view === 'year' ? y + dir : y + Math.floor((m - 1 + dir) / 12);
+  const nm0 = view === 'year' ? m - 1 : (((m - 1 + dir) % 12) + 12) % 12;
+  return `${ny}-${pad(nm0 + 1)}-${pad(Math.min(d, daysInMonth(ny, nm0)))}`;
+}
+
 /* =============================================================================
    9. SHEETS (edit forms)
    ========================================================================== */
@@ -2683,6 +2898,53 @@ function openWorkoutSheet(workoutId) {
   });
 }
 
+/** Add or edit a calendar event. */
+function openEventSheet(eventId, day) {
+  const ev = eventId ? findEvent(eventId) : null;
+  if (eventId && !ev) return;
+  const e = ev || { title: '', date: isValidDateStr(day) ? day : todayStr(), time: '', repeat: 'none', notes: '' };
+  openSheet({
+    title: ev ? 'Edit event' : 'Add event',
+    body: `
+      <form id="ev-form" novalidate autocomplete="off">
+        <label class="field"><span>Title</span><input class="input" name="title" value="${esc(e.title)}" maxlength="80" placeholder="e.g. Dentist, Car insurance renews, Mom's birthday"></label>
+        <div class="row" style="margin-bottom:14px">
+          <label class="field grow" style="margin:0"><span>Date</span><input class="input" type="date" name="date" value="${e.date}"></label>
+          <label class="field grow" style="margin:0"><span>Time (optional)</span><input class="input" type="time" name="time" value="${e.time}"></label>
+        </div>
+        <label class="field"><span>Repeats</span><select class="input" name="repeat">${Object.entries(CAL_REPEATS).map(([k, v]) => `<option value="${k}"${k === e.repeat ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="field"><span>Notes</span><input class="input" name="notes" value="${esc(e.notes)}" maxlength="500" placeholder="Optional"></label>
+        <div class="sheet-actions">
+          ${ev ? '<button type="button" class="btn btn-danger" id="ev-del">Delete</button>' : ''}
+          <button type="submit" class="btn btn-primary grow">${ev ? 'Save' : 'Add event'}</button>
+        </div>
+      </form>`,
+    onMount(sheet) {
+      const form = $('#ev-form', sheet);
+      form.addEventListener('submit', (x) => {
+        x.preventDefault();
+        const title = form.elements.title.value.trim().replace(/\s+/g, ' ');
+        if (!title) { flagInvalid(form.elements.title); toast('Give the event a title'); return; }
+        const date = form.elements.date.value;
+        if (!isValidDateStr(date)) { flagInvalid(form.elements.date); toast('Pick a date'); return; }
+        const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(form.elements.time.value) ? form.elements.time.value : '';
+        const data = { title: title.slice(0, 80), date, time, repeat: CAL_REPEATS[form.elements.repeat.value] ? form.elements.repeat.value : 'none', notes: form.elements.notes.value.trim().slice(0, 500) };
+        if (ev) Object.assign(ev, data); else state.calendarEvents.push({ id: uid(), ...data });
+        ui.calDay = date;
+        save(); closeSheet(); render(); toast(ev ? 'Event updated' : `Added ${data.title}`);
+      });
+      const del = $('#ev-del', sheet);
+      if (del) del.addEventListener('click', async () => {
+        const msg = ev.repeat === 'none' ? `${ev.title} on ${fmtDate(ev.date)}` : `${ev.title} (${CAL_REPEATS[ev.repeat].toLowerCase()}). This removes every repeat of it.`;
+        if (!(await confirmBox(msg, { title: 'Delete this event?', ok: 'Delete', danger: true }))) return;
+        state.calendarEvents = state.calendarEvents.filter((x) => x.id !== ev.id);
+        save(); closeSheet(); render(); toast('Event deleted');
+      });
+      if (!ev) form.elements.title.focus();
+    },
+  });
+}
+
 /* =============================================================================
    10. SETTINGS, BACKUP (export / import), ERASE
    ========================================================================== */
@@ -2699,6 +2961,10 @@ function openSettings() {
       <div class="setting-row"><span>Net-worth numbers</span>${segHTML('money', [['cents', '$1,234.56'], ['whole', '$1,235']], st.wholeDollars ? 'whole' : 'cents')}</div>
       <button type="button" class="btn btn-block" id="s-look">Customize appearance…</button>
       <button type="button" class="btn btn-block" id="s-tabs" style="margin-top:8px">Rearrange tabs…</button>
+
+      <div class="section-title">About</div>
+      <button type="button" class="btn btn-block" id="s-changelog">What's new · v${APP_VERSION}</button>
+      <p class="helptext">${APP_NAME} is a personal record-keeping tool. It doesn't give financial, investment or tax advice.</p>
 
       <div class="section-title">Help</div>
       <button type="button" class="btn btn-block" id="s-help">📖 How to use this app</button>
@@ -2751,10 +3017,6 @@ function openSettings() {
         <button type="button" class="btn grow" id="s-terms">Terms of Use</button>
         <button type="button" class="btn grow" id="s-privacy">Privacy Policy</button>
       </div>` : ''}
-
-      <div class="section-title">About</div>
-      <button type="button" class="btn btn-block" id="s-changelog">What's new (changelog)</button>
-      <p class="helptext">${APP_NAME} is a personal record-keeping tool. It doesn't give financial, investment or tax advice.</p>
 
       <p class="helptext" style="margin-top:22px;text-align:center">
         v${APP_VERSION} · ${(bytes / 1024).toFixed(1)} KB stored · ${plural(state.trades.length, 'trade')}<br>
@@ -2848,11 +3110,11 @@ async function importData(input) {
   try {
     if (f.size > 20 * 1024 * 1024) throw new Error('File too large');
     const parsed = JSON.parse(await f.text());
-    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals) && !Array.isArray(parsed.goalLists) && !Array.isArray(parsed.workouts))) throw new Error('Missing data');
+    if (!parsed || (!Array.isArray(parsed.categories) && !Array.isArray(parsed.trades) && !Array.isArray(parsed.strategy) && !Array.isArray(parsed.bills) && !Array.isArray(parsed.debts) && !Array.isArray(parsed.goals) && !Array.isArray(parsed.goalLists) && !Array.isArray(parsed.workouts) && !Array.isArray(parsed.calendarEvents))) throw new Error('Missing data');
     const next = normalizeState(parsed);
     const items = next.categories.reduce((n, c) => n + c.items.length, 0);
     const when = parsed.exportedAt && !isNaN(new Date(parsed.exportedAt)) ? ` from ${fmtDateTime(parsed.exportedAt)}` : '';
-    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goalLists.reduce((n, l) => n + l.items.length, 0), 'goal/to-do')}, ${plural(next.trades.length, 'trade')}, ${plural(next.workouts.length, 'logged exercise')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
+    const ok = await confirmBox(`This backup${when} has ${plural(items, 'asset')}, ${plural(next.debts.length, 'debt')}, ${plural(next.bills.length, 'bill')}, ${plural(next.goalLists.reduce((n, l) => n + l.items.length, 0), 'goal/to-do')}, ${plural(next.trades.length, 'trade')}, ${plural(next.workouts.length, 'logged exercise')}, ${plural(next.calendarEvents.length, 'calendar event')} and ${plural(next.strategy.length, 'strategy section')}.\n\nEverything currently on this device will be replaced (a restore point is saved first).`, { title: 'Restore backup?', ok: 'Replace my data', danger: true });
     if (!ok) return;
     await snapshotNow('Before import');
     if (cloud) cloud.hold = false;
@@ -2869,7 +3131,7 @@ async function importData(input) {
 function isEmptyState(s = state) {
   return !s.categories.some((c) => c.items.some((i) => i.value > 0))
     && !s.debts.length && !s.bills.length && !s.trades.length && !s.goalLists.some((l) => l.items.length)
-    && !s.workouts.length && !s.workoutDays.length
+    && !s.workouts.length && !s.workoutDays.length && !s.calendarEvents.length
     && !s.strategy.some((x) => x.updated);
 }
 
@@ -3288,6 +3550,7 @@ A private tracker for your money and your trading, in one place. It's free, work
 - **Bills:** monthly bills with due day and autopay. Tap the circle when paid; everything resets on the 1st. Autopay bills tick themselves off on the due date.
 - **Debts:** one line per debt, name and balance, then **+**. Tap a debt to add its interest rate (APR) and minimum payment; the tab shows the average APR and the interest it costs each month. **Reorder** arranges them. Debts are subtracted from your net worth automatically.
 - **Workout:** log each day's exercises. Type the exercise, pick **Sets & reps** (sets, reps, weight) or **Time & distance** (minutes, miles), then **Add**. Type a name you've used before and last time's numbers fill in. Tap a day in the week strip to see or log that day; the arrows change week, and the week's totals are at the top. Tap an exercise to edit, move or delete it. An empty day can **Copy** the same day from last week, or be ticked as a **Skip day** (shown as a dash). **Add notes** at the bottom of a day keeps notes for that day.
+- **Calendar:** your events and your bills' due dates, in **Day**, **Month** or **Year** view. Tap a date to see what's on it; the arrows move a day, month or year, and **Today** jumps back. **+ Add event** adds one-off or repeating events (every week, month or year), with an optional time and notes. Tap an event to edit or delete it, or a bill to open it. Bills show only while the Bills tab is on.
 
 # Handy buttons
 - **Eye (top right):** hides dollar amounts on the tab you're on. Each tab remembers its own setting. (Workout has no dollar amounts, so no eye.)
@@ -3341,6 +3604,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.0', 'Dec 21, 2026', ['New Calendar tab with Day, Month and Year views: tap a date to see what\'s on it', 'Add events with an optional time and notes, one-off or repeating every week, month or year', 'Bills show on their due date every month, with amount and paid status', 'Shows only what\'s scheduled (no repeats of other tabs\' activity); switch it off in Settings → Rearrange tabs like any tab', 'Settings: About (with What\'s new) moved up, above Help']],
   ['2.2.1', 'Dec 21, 2026', ['Appearance: the "Match phone" theme is now called Auto (same as in Settings), so it fits on one line at bigger text sizes']],
   ['2.2.0', 'Dec 21, 2026', ['Customize appearance (Settings, above Rearrange tabs): Match phone, Dark or Light theme', 'Pure black background for dark mode', 'Seven accent colors for buttons, links and highlights', 'Text size: Standard, Large or Larger', 'Settings → Theme now has Auto (matches your phone)']],
   ['2.1.0', 'Dec 21, 2026', ['New Workout tab: log each day\'s exercises with sets, reps and weight, or time and distance', 'Week view with daily dots and weekly totals (days trained, sets, pounds lifted, minutes, miles)', 'Names you\'ve used before fill in last time\'s numbers; copy a day from last week in one tap', 'Mark a skip day, and add notes at the end of any day', 'Interest rates on savings: add an APY to any account and Net Worth shows the interest earned per month', 'Debts without an interest rate show "Add APR" as a reminder', 'Hide tabs you don\'t use: Settings → Rearrange tabs has an on/off switch for each tab']],
@@ -3656,6 +3920,7 @@ const actions = {
     }
     else if (group === 'theme') { state.settings.theme = value; save(); applyTheme(); }
     else if (group === 'textSize') { state.settings.textSize = value; save(); applyTheme(); }
+    else if (group === 'calView') { state.ui.calView = value; save(); render(); }
     else if (group === 'money') { state.settings.wholeDollars = value === 'whole'; save(); render(); }
   },
 
@@ -3778,6 +4043,22 @@ const actions = {
   /* --- trades --- */
   'edit-trade': (el) => openTradeSheet(el.dataset.id),
   'more-trades'() { ui.tradeLimit += 100; render(); },
+
+  /* --- calendar --- */
+  'cal-day'(el) { ui.calDay = el.dataset.date; render(); },
+  'cal-nav'(el) {
+    const day = isValidDateStr(ui.calDay) ? ui.calDay : todayStr();
+    ui.calDay = calShift(day, state.ui.calView, Number(el.dataset.dir)); render();
+  },
+  'cal-today'() { ui.calDay = null; render(); },
+  'cal-month'(el) {
+    const day = isValidDateStr(ui.calDay) ? ui.calDay : todayStr(), [y, m] = el.dataset.month.split('-').map(Number);
+    ui.calDay = el.dataset.month === todayStr().slice(0, 7) ? null : `${el.dataset.month}-${pad(Math.min(Number(day.slice(8)), daysInMonth(y, m - 1)))}`;
+    state.ui.calView = 'month'; save(); render(); window.scrollTo(0, 0);
+  },
+  'cal-add'() { openEventSheet(null, isValidDateStr(ui.calDay) ? ui.calDay : todayStr()); },
+  'edit-event': (el) => openEventSheet(el.dataset.id),
+  'cal-bill': (el) => openBillSheet(el.dataset.id),
 
   /* --- workout --- */
   'wk-day'(el) { flushPendingSaves(); ui.workoutDay = el.dataset.date; ui.workoutNotesOpen = null; render(); },

@@ -22,6 +22,7 @@ const MONEY = /\$\s?\d/;
   // ---- eye on every tab, each independent
   for (const t of ['networth', 'strategy', 'trades', 'goals', 'bills', 'debts']) { await tab(t); assert(await p.isVisible('#btn-hide'), `eye button on ${t}`); }
   await tab('workout'); assert(await p.isHidden('#btn-hide'), 'no eye button on Workout (no dollar amounts)');
+  await tab('calendar'); assert(await p.isVisible('#btn-hide'), 'eye button on Calendar (bill amounts)');
   for (const t of ['networth', 'trades', 'bills', 'debts', 'goals', 'strategy']) {
     await tab(t);
     assert(MONEY.test(await view()), `${t}: amounts visible before`);
