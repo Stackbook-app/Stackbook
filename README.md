@@ -50,7 +50,7 @@ The app is plain static files with no dependencies: `index.html` (the whole app:
 
 ## Development
 
-- **Tests:** `npm ci` once, then `npm test`. All suites in `tests/` (441 checks) run against the built site, with the same headers as production, in a phone-sized headless browser (about 2 minutes). `npm test -- goals` runs only suites whose name contains "goals". GitHub Actions runs them on every push and pull request.
+- **Tests:** `npm ci` once, then `npm test`. All suites in `tests/` (444 checks) run against the built site, with the same headers as production, in a phone-sized headless browser (about 2 minutes). `npm test -- goals` runs only suites whose name contains "goals". GitHub Actions runs them on every push and pull request.
 - **Code layout:** `index.html` is organized into numbered sections: config, utilities, state and storage, calculations, charts, markdown, UI primitives, views, sheets, settings and backup, PIN lock, event wiring, boot.
 - **Data:** the shape is documented at the top of section 3. `normalizeState()` validates and migrates everything loaded or imported (including backup files from older versions); add migrations there.
 - **Buttons:** any element with `data-action="name"` calls `actions.name(el)` (section 12).

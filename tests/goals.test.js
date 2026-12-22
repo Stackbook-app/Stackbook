@@ -26,7 +26,12 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
 
   const todo = '.list-card:has(.cat-name:text-is("To do"))', goals = '.list-card:has(.cat-name:text-is("Goals"))';
   // --- To do: add several
-  for (const t of ['Call insurance', 'Rebalance 401k', 'Cancel gym membership']) {
+  assert(!(await page.$(`${todo} [data-action=reorder-cat]`)), 'empty To do has no Reorder button');
+  await page.fill(`${todo} .list-add input`, 'Call insurance'); await page.press(`${todo} .list-add input`, 'Enter');
+  assert(await page.isVisible(`${todo} [data-action=reorder-cat]`), 'To do shows its own Reorder button, even with one item');
+  await page.click(`${todo} [data-action=reorder-cat]`);
+  assert((await page.textContent('#toast-root')).includes('Add another to-do first') && !(await page.$(`${todo} .reorder-row`)), 'with one to-do, Reorder says to add another instead of opening');
+  for (const t of ['Rebalance 401k', 'Cancel gym membership']) {
     await page.fill(`${todo} .list-add input`, t); await page.press(`${todo} .list-add input`, 'Enter');
   }
   assert(await page.locator(`${todo} [data-action=edit-list-item]`).count() === 3, 'to-dos added to the To do list');
