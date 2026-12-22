@@ -687,7 +687,7 @@ textarea.wk-notes-ta { min-height: 88px; resize: vertical; display: block; }
 /* =============================================================================
    1. CONFIG
    ========================================================================== */
-const APP_VERSION    = '2.3.5';
+const APP_VERSION    = '2.3.6';
 const APP_ID         = 'networth-tracker';  // internal id (PIN hash + backup format): never change, even though the app is now called Stackbook
 const APP_NAME       = 'Stackbook';
 const STORAGE_KEY    = 'nwt.state.v1';   // localStorage key holding all app data
@@ -2028,7 +2028,7 @@ function listHTML(l) {
   const head = `
     <header class="cat-head">
       <h2 class="cat-name">${esc(l.name)}${active.length ? ` <span class="muted small">· ${active.length} to go</span>` : ''}</h2>
-      ${active.length > 1 && !reordering ? `<button class="link-btn reorder-link" data-action="reorder-cat" data-id="list:${l.id}">${ICON.sort} Reorder</button>` : ''}
+      ${active.length && !reordering ? `<button class="link-btn reorder-link" data-action="reorder-cat" data-id="list:${l.id}">${ICON.sort} Reorder</button>` : ''}
       ${reordering ? '' : `<button class="icon-btn" data-action="list-menu" data-id="${l.id}" aria-label="Edit list ${esc(l.name)}">${ICON.more}</button>`}
     </header>`;
   const addForm = reordering ? '' : `
@@ -3625,6 +3625,7 @@ If you're comfortable with GitHub, **Settings → Advanced: automatic backup wit
 
 /** Releases, newest first. Add one entry per update (and bump APP_VERSION + sw.js VERSION). */
 const CHANGELOG = [
+  ['2.3.6', 'Dec 22, 2026', ['Goals tab: every list, including To do, now always shows its own Reorder button']],
   ['2.3.5', 'Dec 21, 2026', ['Stackbook\'s code is now open source under the MIT license, so anyone can reuse it', 'Terms & privacy updated to match']],
   ['2.3.4', 'Dec 21, 2026', ['New users see a one-time tip on Net Worth: hide the tabs you don\'t need (Choose tabs opens Rearrange tabs; Got it closes it)']],
   ['2.3.3', 'Dec 21, 2026', ['Settings → About → Terms & privacy: the basic terms and how your data is handled, in plain words', 'Questions or problems go to stackbook12@gmail.com (also Settings → Send a suggestion)', 'No more sign-off screen before using the app', 'Hiding amounts on the Debts tab now also hides the debt total on Net Worth']],
@@ -3862,7 +3863,15 @@ const actions = {
   },
   'edit-item': (el) => openItemSheet(el.dataset.cat, el.dataset.id),
   'add-item': (el) => openItemSheet(el.dataset.cat, null),
-  'reorder-cat'(el) { ui.reorderCat = el.dataset.id; render(); },
+  'reorder-cat'(el) {
+    const id = el.dataset.id, l = id.startsWith('list:') ? findList(id.slice(5)) : null;
+    // Goals tab: every list shows Reorder; with one open item there is nothing to move yet
+    if (l && l.items.filter((g) => !g.done).length < 2) {
+      toast(`Add another ${isGoalList(l) ? 'goal' : /to.?do/i.test(l.name) ? 'to-do' : 'item'} first, then you can reorder.`);
+      return;
+    }
+    ui.reorderCat = id; render();
+  },
   'backup-now': () => exportData(),
   'reorder-done'() { ui.reorderCat = null; render(); toast('Order saved'); },
   'debt-move'(el) {
