@@ -56,7 +56,7 @@ The app is plain static files with no dependencies: `index.html` (the whole app:
 - **Buttons:** any element with `data-action="name"` calls `actions.name(el)` (section 12).
 - **Releases:** add a dated entry to `CHANGELOG` (section 10d, written like `Dec 21, 2026`), and bump `APP_VERSION`, `VERSION` in `sw.js` and `version` in `package.json`. Installed copies pick up the new version in the background on their next launch.
 
-Project notes for the official site (hosting, domain, the old address): [UPKEEP.md](UPKEEP.md). Security reports: [SECURITY.md](SECURITY.md).
+Project notes for the official site (hosting, domain, making changes): [UPKEEP.md](UPKEEP.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## Feedback
 
